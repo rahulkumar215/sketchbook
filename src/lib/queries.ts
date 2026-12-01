@@ -12,6 +12,7 @@ import type {
   PlannerList,
   PlannerTask,
   UsageData,
+  TimeEntry,
 } from "@/lib/types";
 
 /** Every read the app makes, keyed in one place. */
@@ -131,4 +132,12 @@ export function invalidateDrawingLists(queryClient: QueryClient) {
       queryClient.invalidateQueries({ queryKey }),
     ),
   );
+}
+
+/** A day's time tracker entries. Under "planner" so planner writes refresh it. */
+export function timeEntriesQuery(date: string) {
+  return queryOptions({
+    queryKey: ["planner", "time", date],
+    queryFn: () => apiFetch<TimeEntry[]>(`/api/planner/time?date=${date}`),
+  });
 }

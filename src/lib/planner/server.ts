@@ -2,13 +2,54 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { addDays, parsePeriod, toIso, toUtcDate } from "@/lib/journal/period";
 import { occursOn, type RepeatRule } from "@/lib/planner/repeat";
+import { duration, summarizeTime } from "@/lib/planner/time";
 import type {
   DayRating,
   DaySignal,
   PlannerDay,
   PlannerList,
   PlannerTask,
+  TimeEntry,
 } from "@/lib/types";
+
+const timeScoreSelect = {
+  date: true,
+  start: true,
+  end: true,
+  urgent: true,
+  important: true,
+  counted: true,
+} satisfies Prisma.TimeEntrySelect;
+
+export const timeEntrySelect = {
+  id: true,
+  date: true,
+  start: true,
+  end: true,
+  activity: true,
+  urgent: true,
+  important: true,
+  counted: true,
+  taskId: true,
+  task: { select: { title: true } },
+} satisfies Prisma.TimeEntrySelect;
+
+export function toTimeEntry(
+  row: Prisma.TimeEntryGetPayload<{ select: typeof timeEntrySelect }>,
+): TimeEntry {
+  const { task, date, ...rest } = row;
+  return { ...rest, date: toIso(date), taskTitle: task?.title ?? null };
+}
+
+/** A day's time entries, earliest first. */
+export async function timeEntriesOn(iso: string): Promise<TimeEntry[]> {
+  const rows = await db().timeEntry.findMany({
+    where: { date: toUtcDate(iso) },
+    orderBy: [{ start: "asc" }, { createdAt: "asc" }],
+    select: timeEntrySelect,
+  });
+  return rows.map(toTimeEntry);
+}
 
 export const taskSelect = {
   id: true,
@@ -108,8 +149,8 @@ export async function plannerDay(
   withOverdue: boolean,
 ): Promise<PlannerDay> {
   const day = toUtcDate(iso);
-  const [lists, oneOff, repeating, checks, overdue, rating] = await Promise.all(
-    [
+  const [lists, oneOff, repeating, checks, overdue, rating, logged] =
+    await Promise.all([
       listLists(),
       db().task.findMany({
         where: { date: day, archived: false },
@@ -143,14 +184,29 @@ export async function plannerDay(
           })
         : Promise.resolve([]),
       dayRating(iso),
-    ],
-  );
+      db().timeEntry.findMany({
+        where: { date: day, taskId: { not: null } },
+        select: { taskId: true, start: true, end: true },
+      }),
+    ]);
 
   const status = new Map(checks.map((c) => [c.taskId, c.status]));
+  const minutes = new Map<string, number>();
+  for (const e of logged) {
+    if (!e.taskId) continue;
+    minutes.set(
+      e.taskId,
+      (minutes.get(e.taskId) ?? 0) + duration(e.start, e.end),
+    );
+  }
   const tasks = [
     ...oneOff.map(toTask),
     ...repeating.map(toTask).filter((t) => t.repeat && occursOn(t.repeat, iso)),
-  ].map((t) => ({ ...t, status: status.get(t.id) ?? null }));
+  ].map((t) => ({
+    ...t,
+    status: status.get(t.id) ?? null,
+    minutes: minutes.get(t.id) ?? 0,
+  }));
 
   return { date: iso, lists, tasks, overdue: overdue.map(toTask), rating };
 }
@@ -176,7 +232,7 @@ export async function daySignals(
 ): Promise<DaySignal[]> {
   const start = toUtcDate(from);
   const end = toUtcDate(to);
-  const [oneOff, repeating, checks, ratings] = await Promise.all([
+  const [oneOff, repeating, checks, ratings, entries] = await Promise.all([
     db().task.findMany({
       where: { date: { gte: start, lte: end }, archived: false },
       select: { id: true, date: true },
@@ -198,6 +254,10 @@ export async function daySignals(
       where: { date: { gte: start, lte: end } },
       select: { date: true, productivity: true, mood: true, health: true },
     }),
+    db().timeEntry.findMany({
+      where: { date: { gte: start, lte: end } },
+      select: timeScoreSelect,
+    }),
   ]);
 
   const status = new Map(
@@ -207,7 +267,7 @@ export async function daySignals(
   const day = (iso: string) => {
     let signal = days.get(iso);
     if (!signal) {
-      signal = { date: iso, tasks: null, rating: null };
+      signal = { date: iso, tasks: null, rating: null, time: null };
       days.set(iso, signal);
     }
     return signal;
@@ -234,7 +294,12 @@ export async function daySignals(
       day(toIso(date)).rating = rating;
     }
   }
+  const entriesByDay = Map.groupBy(entries, (e) => toIso(e.date));
+  for (const [iso, dayEntries] of entriesByDay) {
+    const { minutes, score } = summarizeTime(dayEntries);
+    if (minutes) day(iso).time = { minutes, score };
+  }
   return [...days.values()]
-    .filter((s) => s.tasks || s.rating)
+    .filter((s) => s.tasks || s.rating || s.time)
     .sort((a, b) => a.date.localeCompare(b.date));
 }

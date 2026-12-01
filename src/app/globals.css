@@ -166,3 +166,11 @@
   --heat-ink-low: var(--foreground);
   --heat-ink-high: oklch(0.145 0 0);
 }
+
+/* Time tracker's fourth quadrant: categorical slot 4 (yellow). */
+:root {
+  --quadrant-drop: #f2a600;
+}
+.dark {
+  --quadrant-drop: #d28e05;
+}

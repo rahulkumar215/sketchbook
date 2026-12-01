@@ -205,3 +205,44 @@ export const rateDaySchema = z
 export const dateRangeSchema = z
   .object({ from: isoDate, to: isoDate })
   .refine((r) => r.from <= r.to, { message: "from is after to" });
+
+const clock = z
+  .string()
+  .regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/, "Use a time like 09:30");
+
+const timeEntryFields = {
+  date: isoDate,
+  start: clock,
+  end: clock,
+  activity: z
+    .string()
+    .trim()
+    .min(1, "Say what you were doing")
+    .max(200, "Keep it under 200 characters"),
+  urgent: z.boolean(),
+  important: z.boolean(),
+  counted: z.boolean(),
+  taskId: z.uuid().nullable(),
+};
+
+const endsAfterStart = (e: { start?: string; end?: string }) =>
+  !e.start || !e.end || e.end > e.start;
+const endsAfterStartError = {
+  message: "The end time must be after the start (split entries at midnight)",
+};
+
+export const createTimeEntrySchema = z
+  .object({
+    ...timeEntryFields,
+    urgent: timeEntryFields.urgent.default(false),
+    important: timeEntryFields.important.default(false),
+    counted: timeEntryFields.counted.default(true),
+    taskId: timeEntryFields.taskId.default(null),
+  })
+  .refine(endsAfterStart, endsAfterStartError);
+
+/** Start and end are checked against each other on the server. */
+export const updateTimeEntrySchema = z
+  .object(timeEntryFields)
+  .partial()
+  .refine(endsAfterStart, endsAfterStartError);

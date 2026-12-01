@@ -20,8 +20,7 @@ import {
   shortLabel,
   type Period,
 } from "@/lib/journal/period";
-import { DayPlanner } from "@/components/planner/day-planner";
-import { RateDay } from "@/components/planner/rate-day";
+import { DayTools } from "@/components/planner/day-tools";
 import { cn } from "@/lib/utils";
 import { MonthOverview, WeekOverview } from "./journal-overview";
 import { useToday } from "./use-today";
@@ -137,10 +136,7 @@ export function JournalPage({ periodKey }: { periodKey: string }) {
           // Phones: plan first, then the journal. Wide screens: side by side.
           <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
             <div className="lg:border-r lg:pr-6">
-              <div className="flex flex-col gap-6">
-                <DayPlanner key={period.key} date={period.start} />
-                <RateDay date={period.start} />
-              </div>
+              <DayTools date={period.start} />
             </div>
             <section
               aria-label="Journal"

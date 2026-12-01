@@ -161,6 +161,7 @@ model Task {
   repeatEnd   DateTime?   @map("repeat_end") @db.Date
   archived    Boolean     @default(false)
   checks      TaskCheck[]
+  timeEntries TimeEntry[]
   createdAt   DateTime    @default(now()) @map("created_at")
   updatedAt   DateTime    @updatedAt @map("updated_at")
 
@@ -200,4 +201,25 @@ model ActivityDay {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@map("activity_days")
+}
+
+/// A block of time on one day: what was done, and whether it was urgent
+/// and/or important (the Eisenhower matrix). Times are "HH:MM", end after start.
+model TimeEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  date      DateTime @db.Date
+  start     String
+  end       String
+  activity  String
+  urgent    Boolean  @default(false)
+  important Boolean  @default(false)
+  /// false for breaks and sleep: shown, but left out of the time score.
+  counted   Boolean  @default(true)
+  taskId    String?  @map("task_id") @db.Uuid
+  task      Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([date])
+  @@index([taskId])
+  @@map("time_entries")
 }

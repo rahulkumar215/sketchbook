@@ -124,7 +124,8 @@ export type TaskStatus = "done" | "skipped" | null;
 export type PlannerDay = {
   date: string;
   lists: PlannerList[];
-  tasks: (PlannerTask & { status: TaskStatus })[];
+  /** `minutes`: time logged against the task on this day. */
+  tasks: (PlannerTask & { status: TaskStatus; minutes: number })[];
   /** Unfinished one-off tasks from earlier days (only when asked for). */
   overdue: PlannerTask[];
   rating: DayRating;
@@ -141,4 +142,23 @@ export type DaySignal = {
   /** Planner tasks that day, skipped ones left out. */
   tasks: { done: number; total: number } | null;
   rating: DayRating | null;
+  /** Time logged; score is null when only breaks were logged. */
+  time: { minutes: number; score: number | null } | null;
+};
+
+/** A block of time on the day page's time tracker. */
+export type TimeEntry = {
+  id: string;
+  date: string;
+  /** "HH:MM"; end may be "24:00". */
+  start: string;
+  end: string;
+  activity: string;
+  urgent: boolean;
+  important: boolean;
+  /** false for breaks and sleep: left out of the score. */
+  counted: boolean;
+  taskId: string | null;
+  /** The linked task's title, if it still exists. */
+  taskTitle: string | null;
 };

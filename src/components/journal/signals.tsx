@@ -4,10 +4,12 @@ import {
   HeartPulse,
   ListChecks,
   Smile,
+  Timer,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import type { CSSProperties } from "react";
+import { formatMinutes } from "@/lib/planner/time";
 import type { DayRating, DaySignal, JournalCard, RatingKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +38,8 @@ export type PeriodSignal = {
   tasks: { done: number; total: number } | null;
   /** Average score over the days that have one. */
   averages: Record<RatingKey, number | null>;
+  /** Minutes summed; score averaged over days that have one. */
+  time: { minutes: number; score: number | null } | null;
 };
 
 /** Totals for a week or month: tasks summed, ratings averaged. */
@@ -44,9 +48,18 @@ export function combineSignals(
 ): PeriodSignal {
   let done = 0;
   let total = 0;
+  let minutes = 0;
+  const scores = [0, 0];
   const sums = { productivity: [0, 0], mood: [0, 0], health: [0, 0] };
   for (const s of signals) {
     if (!s) continue;
+    if (s.time) {
+      minutes += s.time.minutes;
+      if (s.time.score !== null) {
+        scores[0] += s.time.score;
+        scores[1] += 1;
+      }
+    }
     if (s.tasks) {
       done += s.tasks.done;
       total += s.tasks.total;
@@ -67,7 +80,38 @@ export function combineSignals(
       mood: avg(sums.mood),
       health: avg(sums.health),
     },
+    time: minutes
+      ? {
+          minutes,
+          score: scores[1] ? Math.round(scores[0] / scores[1]) : null,
+        }
+      : null,
   };
+}
+
+/** ⏱ 72: the day's time score, or the logged time when only breaks count. */
+export function TimeChip({
+  time,
+  className,
+}: {
+  time: { minutes: number; score: number | null } | null | undefined;
+  className?: string;
+}) {
+  if (!time) return null;
+  return (
+    <span
+      className={cn("flex items-center gap-0.5 tabular-nums", className)}
+      title={`Time score, ${formatMinutes(time.minutes)} logged`}
+      aria-label={
+        time.score === null
+          ? `${formatMinutes(time.minutes)} logged`
+          : `Time score ${time.score} of 100, ${formatMinutes(time.minutes)} logged`
+      }
+    >
+      <Timer className="size-3" aria-hidden />
+      {time.score ?? formatMinutes(time.minutes)}
+    </span>
+  );
 }
 
 /** Planner tasks plus the page's own checklist items. */

@@ -9,7 +9,9 @@ import {
   NotebookText,
   Plus,
   Repeat,
+  Timer,
 } from "lucide-react";
+import { formatMinutes } from "@/lib/planner/time";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -139,7 +141,7 @@ function TaskRow({
         >
           {task.title}
         </span>
-        {sectionName || task.repeat || task.notes || skipped ? (
+        {sectionName || task.repeat || task.notes || skipped || task.minutes ? (
           <span className="flex w-full items-center gap-1.5 text-[11px] text-muted-foreground">
             {skipped ? <span className="font-medium">Skipped</span> : null}
             {sectionName ? (
@@ -149,6 +151,15 @@ function TaskRow({
               <span className="flex shrink-0 items-center gap-0.5">
                 <Repeat className="size-3" />
                 {describeRule(task.repeat)}
+              </span>
+            ) : null}
+            {task.minutes ? (
+              <span
+                className="flex shrink-0 items-center gap-0.5"
+                title="Time logged on this task today"
+              >
+                <Timer className="size-3" aria-hidden />
+                {formatMinutes(task.minutes)}
               </span>
             ) : null}
             {task.notes ? (

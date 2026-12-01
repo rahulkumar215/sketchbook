@@ -18,6 +18,7 @@ import {
   weekday,
   type Period,
 } from "@/lib/journal/period";
+import { formatMinutes, scoreLevel } from "@/lib/planner/time";
 import { daySignalsQuery, journalCardsQuery } from "@/lib/queries";
 import type { DaySignal, JournalCard, RatingKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ import {
   RatingChips,
   TaskChip,
   taskLevel,
+  TimeChip,
   tickTotals,
   type HeatLevel,
   type PeriodSignal,
@@ -57,13 +59,22 @@ function Stats({
   className,
 }: {
   card?: JournalCard;
-  signal?: { tasks: { done: number; total: number } | null };
+  signal?: {
+    tasks: { done: number; total: number } | null;
+    time?: { minutes: number; score: number | null } | null;
+  };
   rating?: PeriodSignal["averages"] | DaySignal["rating"];
   words?: boolean;
   className?: string;
 }) {
   const ticks = tickTotals(signal, card);
-  if (!ticks && !rating && !card?.images && !(words && card?.words)) {
+  if (
+    !ticks &&
+    !rating &&
+    !signal?.time &&
+    !card?.images &&
+    !(words && card?.words)
+  ) {
     return null;
   }
   return (
@@ -75,6 +86,7 @@ function Stats({
     >
       <TaskChip tasks={ticks} />
       <RatingChips rating={rating} />
+      <TimeChip time={signal?.time} />
       {card?.images ? (
         <span className="flex items-center gap-0.5" title="Images">
           <ImageIcon className="size-3" aria-hidden />
@@ -149,7 +161,7 @@ function PeriodTotals({
   summary: PeriodSignal;
   daysWritten: number;
 }) {
-  const { tasks, averages } = summary;
+  const { tasks, averages, time } = summary;
   const rated = RATINGS.filter(({ key }) => averages[key] !== null);
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:flex sm:flex-wrap sm:gap-x-6">
@@ -165,6 +177,16 @@ function PeriodTotals({
         <dt className="text-[11px] text-muted-foreground">Days written</dt>
         <dd className="tabular-nums">{daysWritten}</dd>
       </div>
+      {time ? (
+        <div>
+          <dt className="text-[11px] text-muted-foreground">
+            Time score (avg) · logged
+          </dt>
+          <dd className="tabular-nums">
+            {time.score ?? "—"} · {formatMinutes(time.minutes)}
+          </dd>
+        </div>
+      ) : null}
       {rated.length ? (
         rated.map(({ key, label, icon: Icon }) => (
           <div key={key}>
@@ -272,10 +294,11 @@ export function WeekOverview({ period }: { period: Period }) {
 
 /* ---------------- Month: heatmap, calendar (desktop) / list (phone) ---------------- */
 
-type Metric = "tasks" | RatingKey;
+type Metric = "tasks" | RatingKey | "time";
 const METRICS: { value: Metric; label: string }[] = [
   { value: "tasks", label: "Tasks" },
   ...RATINGS.map(({ key, label }) => ({ value: key, label })),
+  { value: "time", label: "Time" },
 ];
 
 function heatFor(
@@ -291,6 +314,11 @@ function heatFor(
       level: taskLevel(t),
       text: `${t.done}/${t.total} tasks (${pct}%)`,
     };
+  }
+  if (metric === "time") {
+    const score = signal.time?.score;
+    if (score == null) return null;
+    return { level: scoreLevel(score), text: `Time score ${score}/100` };
   }
   const value = signal.rating?.[metric];
   if (!value) return null;
@@ -316,7 +344,7 @@ function MonthHeatmap({
   const lead = weekday(period.start) - 1;
 
   return (
-    <div className="flex w-full flex-col gap-2 md:max-w-xs">
+    <div className="flex w-full flex-col gap-2 md:max-w-sm">
       <ToggleGroup
         type="single"
         variant="outline"
