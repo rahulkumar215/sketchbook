@@ -91,3 +91,13 @@ export function summarize(content: unknown): PageSummary {
 export function isEmptySummary(summary: PageSummary): boolean {
   return summary.words === 0 && summary.images === 0;
 }
+
+/** A page's plain text, one block per line, for search. */
+export function pageText(content: unknown): string {
+  const lines: string[] = [];
+  for (const block of walk(content)) {
+    const text = textOf(block.content).replace(/\s+/g, " ").trim();
+    if (text) lines.push(text);
+  }
+  return lines.join("\n");
+}

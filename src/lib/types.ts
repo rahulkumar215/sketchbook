@@ -229,3 +229,23 @@ export type Tracker = {
 };
 
 export type TrackerEntry = { trackerId: string; date: string; value: number };
+
+export const SEARCH_KINDS = [
+  "journal",
+  "task",
+  "reflection",
+  "time",
+  "expense",
+] as const;
+export type SearchKind = (typeof SEARCH_KINDS)[number];
+
+/** One search result; `href` is where selecting it goes. */
+export type SearchHit = {
+  kind: SearchKind;
+  id: string;
+  title: string;
+  snippet: string;
+  href: string;
+  /** The day, week or month it belongs to, for display. */
+  when: string | null;
+};

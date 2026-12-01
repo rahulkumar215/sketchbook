@@ -31,7 +31,9 @@ export const GET = withAuth(async (req) => {
   if (tag) where.tagId = tag;
   if (q) {
     where.OR = (["title", "note", "why", "learned", "nextTime"] as const).map(
-      (field) => ({ [field]: { contains: q, mode: "insensitive" } }),
+      (field) => ({
+        [field]: { contains: q, mode: "insensitive" },
+      }),
     );
   }
   if (lessons) {
@@ -45,7 +47,16 @@ export const GET = withAuth(async (req) => {
     take: MAX_LISTED,
     select: reflectionSelect,
   });
-  return Response.json(rows.map(toReflection));
+  // % and _ act as wildcards in `contains`; keep only real text matches.
+  const needle = q?.toLowerCase();
+  const matching = needle
+    ? rows.filter((r) =>
+        [r.title, r.note, r.why, r.learned, r.nextTime].some((t) =>
+          t.toLowerCase().includes(needle),
+        ),
+      )
+    : rows;
+  return Response.json(matching.map(toReflection));
 });
 
 export const POST = withAuth(async (req) => {

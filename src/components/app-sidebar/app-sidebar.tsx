@@ -8,6 +8,7 @@ import { NavActivity } from "./nav-activity";
 import { NavFolders } from "./nav-folders";
 import { NavJournal } from "./nav-journal";
 import { NavMain } from "./nav-main";
+import { NavSearch } from "./nav-search";
 import {
   Sidebar,
   SidebarContent,
@@ -47,6 +48,7 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        <NavSearch />
       </SidebarHeader>
       <SidebarContent>
         {/* Only the nav reads ?folder= from the URL, so only it suspends.
