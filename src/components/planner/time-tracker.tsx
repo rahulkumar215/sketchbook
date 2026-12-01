@@ -604,11 +604,41 @@ export function TimeTracker({ date }: { date: string }) {
       <QuickLog key={nextStart} date={date} start={nextStart} tasks={tasks} />
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">How the score works</summary>
-        <p className="mt-1.5">
-          Counted time is weighted: Plan (important, not urgent) 100%, Do
-          (urgent and important) 75%, Interruption (urgent, not important) 25%,
-          Drop (neither) 0%. The score is the weighted share of your counted
-          time, 0 to 100. Breaks don&apos;t count.
+        <table className="mt-2 w-full border-collapse text-left">
+          <thead>
+            <tr className="border-b">
+              <th className="py-1 pr-2 font-medium">Type</th>
+              <th className="py-1 pr-2 font-medium">When it&apos;s…</th>
+              <th className="py-1 text-right font-medium">Counts</th>
+            </tr>
+          </thead>
+          <tbody>
+            {QUADRANTS.map((q) => (
+              <tr key={q.key} className="border-b border-border/60">
+                <td className="py-1 pr-2 whitespace-nowrap text-foreground">
+                  <span
+                    className="mr-1.5 inline-block size-2 align-middle"
+                    style={{ background: q.color }}
+                    aria-hidden
+                  />
+                  {q.label}
+                </td>
+                <td className="py-1 pr-2">{q.hint}</td>
+                <td className="py-1 text-right tabular-nums text-foreground">
+                  {Math.round(q.weight * 100)}%
+                </td>
+              </tr>
+            ))}
+            <tr>
+              <td className="py-1 pr-2 text-foreground">Break</td>
+              <td className="py-1 pr-2">Rest, meals</td>
+              <td className="py-1 text-right">Left out</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="mt-2">
+          Score = weighted time ÷ counted time, 0 to 100. For example, 2 h of
+          Plan and 1 h of Drop scores (2 × 100% + 1 × 0%) ÷ 3 h = 67.
         </p>
       </details>
       {editing ? (
