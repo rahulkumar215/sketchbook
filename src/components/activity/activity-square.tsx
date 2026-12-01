@@ -56,7 +56,8 @@ export function ActivitySquare({
       className={cn(
         "block transition-opacity hover:opacity-75",
         !level && "bg-muted dark:bg-muted/60",
-        today && "ring-1 ring-foreground",
+        // Inset, so today stays the same size and in line with its row.
+        today && "ring-1 ring-foreground ring-inset",
         className,
       )}
     />
