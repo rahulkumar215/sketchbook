@@ -2,6 +2,7 @@
 
 import { ArrowLeft, CircleCheck, CloudOff } from "lucide-react";
 import { useState } from "react";
+import { MentionedOn } from "./MentionedOn";
 import type { SaveStatus } from "./useAutosave";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/tooltip";
 
 type Props = {
+  drawingId: string;
   title: string;
   status: SaveStatus;
   error: string | null;
@@ -82,7 +84,8 @@ export function EditorHeader(props: Props) {
         }}
         className="h-8 max-w-md border-transparent bg-transparent font-medium shadow-none hover:border-input dark:bg-transparent"
       />
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-1">
+        <MentionedOn drawingId={props.drawingId} />
         <SaveIndicator
           status={props.status}
           error={props.error}

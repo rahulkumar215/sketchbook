@@ -82,6 +82,7 @@ function Canvas({ scene }: { scene: DrawingScene }) {
   return (
     <div className="flex h-dvh flex-col">
       <EditorHeader
+        drawingId={scene.id}
         title={scene.title}
         status={autosave.status}
         error={autosave.error}

@@ -1,6 +1,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/client-api";
 import type {
+  BoardMention,
   AddedShapeLibrary,
   DrawingScene,
   DaySignal,
@@ -234,3 +235,12 @@ export const templatesQuery = queryOptions({
   queryKey: ["templates"],
   queryFn: () => apiFetch<JournalTemplate[]>("/api/templates"),
 });
+
+export const boardMentionsQuery = (drawingId: string) =>
+  queryOptions({
+    queryKey: ["board-mentions", drawingId],
+    queryFn: () =>
+      apiFetch<BoardMention[]>(`/api/drawings/${drawingId}/mentions`),
+    // Journal edits elsewhere change this; always check on opening a board.
+    staleTime: 0,
+  });

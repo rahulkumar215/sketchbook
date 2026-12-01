@@ -1,8 +1,12 @@
 "use client";
 
 import "@blocknote/shadcn/style.css";
-import type { PartialBlock } from "@blocknote/core";
-import { useCreateBlockNote } from "@blocknote/react";
+import { filterSuggestionItems } from "@blocknote/core";
+import {
+  getDefaultReactSlashMenuItems,
+  SuggestionMenuController,
+  useCreateBlockNote,
+} from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/shadcn";
 import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
@@ -17,6 +21,11 @@ import { journalQuery } from "@/lib/queries";
 import type { JournalTemplate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { IMAGE_MIME_TYPES } from "@/lib/validators";
+import {
+  boardSlashItem,
+  journalSchema,
+  type JournalPartialBlock,
+} from "./board-block";
 import { TemplatesMenu, TemplateStarter } from "./templates";
 import { useJournalAutosave, type SaveStatus } from "./use-journal-autosave";
 
@@ -105,15 +114,18 @@ function Document({
   const { status, error, onChange, flush } = useJournalAutosave(periodKey);
   const kind = parsePeriod(periodKey)?.kind ?? "day";
   const editor = useCreateBlockNote({
+    schema: journalSchema,
     // BlockNote needs at least one block; undefined gives an empty paragraph.
-    initialContent: initial.length ? (initial as PartialBlock[]) : undefined,
+    initialContent: initial.length
+      ? (initial as JournalPartialBlock[])
+      : undefined,
     uploadFile: (file) => uploadImage(periodKey, file),
   });
   const [empty, setEmpty] = useState(() => isEmptyDocument(editor.document));
 
   /** An empty page becomes the template; otherwise it's added at the end. */
   function applyTemplate(template: JournalTemplate) {
-    const blocks = template.content as PartialBlock[];
+    const blocks = template.content as JournalPartialBlock[];
     if (!blocks.length) return;
     const doc = editor.document;
     if (isEmptyDocument(doc)) editor.replaceBlocks(doc, blocks);
@@ -148,7 +160,21 @@ function Document({
           "[&_.bn-editor]:bg-transparent [&_.bn-editor]:px-7 sm:[&_.bn-editor]:px-[54px]",
           compact ? "min-h-40" : "min-h-[60vh]",
         )}
-      />
+        slashMenu={false}
+      >
+        <SuggestionMenuController
+          triggerCharacter="/"
+          getItems={async (query) =>
+            filterSuggestionItems(
+              [
+                ...getDefaultReactSlashMenuItems(editor),
+                boardSlashItem(editor),
+              ],
+              query,
+            )
+          }
+        />
+      </BlockNoteView>
     </div>
   );
 }

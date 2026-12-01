@@ -257,3 +257,6 @@ export type JournalTemplate = {
   /** BlockNote blocks, without ids or images. */
   content: unknown[];
 };
+
+/** A journal page that links a board. */
+export type BoardMention = { key: string; title: string };
