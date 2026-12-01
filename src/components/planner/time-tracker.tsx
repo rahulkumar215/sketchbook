@@ -505,7 +505,7 @@ function EntryRow({
       <button
         type="button"
         onClick={onEdit}
-        className="flex w-full items-start gap-2 py-2 text-left hover:bg-accent/50"
+        className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-accent/50"
       >
         <span className="flex w-24 shrink-0 flex-col text-xs tabular-nums">
           <span>
@@ -585,7 +585,7 @@ export function TimeTracker({ date }: { date: string }) {
     <section aria-label="Time tracker" className="flex flex-col gap-4">
       <Breakdown entries={list} />
       {list.length ? (
-        <ul className="flex flex-col divide-y border-y">
+        <ul className="flex flex-col divide-y border">
           {list.map((e) => (
             <EntryRow
               key={e.id}

@@ -75,6 +75,13 @@ export function formatMinutes(total: number): string {
   return m ? `${h}h ${m}m` : `${h}h`;
 }
 
+/** For tight spots like a tab badge: "45m", "2h", "8.8h". */
+export function formatMinutesShort(total: number): string {
+  if (total < 60) return `${total}m`;
+  const hours = Math.round((total / 60) * 10) / 10;
+  return `${hours}h`;
+}
+
 type Scorable = {
   start: string;
   end: string;

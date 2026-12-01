@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { useToday } from "@/components/journal/use-today";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatMinutes, summarizeTime } from "@/lib/planner/time";
+import { formatMinutesShort, summarizeTime } from "@/lib/planner/time";
 import { DayReflections } from "@/components/reflections/day-reflections";
 import { PastGoodThing } from "@/components/reflections/past-good-thing";
 import { DayTrack } from "@/components/trackers/day-track";
@@ -55,7 +55,7 @@ function subscribe(onChange: () => void) {
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="text-[11px] font-normal text-muted-foreground tabular-nums">
+    <span className="text-[11px] font-normal whitespace-nowrap text-muted-foreground tabular-nums">
       {children}
     </span>
   );
@@ -92,7 +92,7 @@ export function DayTools({ date }: { date: string }) {
           </TabsTrigger>
           <TabsTrigger value="time">
             Time
-            {logged ? <Badge>{formatMinutes(logged)}</Badge> : null}
+            {logged ? <Badge>{formatMinutesShort(logged)}</Badge> : null}
           </TabsTrigger>
           <TabsTrigger value="track">
             Track
