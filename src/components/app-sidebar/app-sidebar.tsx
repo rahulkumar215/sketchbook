@@ -4,10 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { NavAccount } from "./nav-account";
+import { NavActivity } from "./nav-activity";
 import { NavFolders } from "./nav-folders";
 import { NavJournal } from "./nav-journal";
 import { NavMain } from "./nav-main";
-import { StorageMeter } from "./storage-meter";
 import {
   Sidebar,
   SidebarContent,
@@ -62,7 +62,7 @@ export function AppSidebar() {
         </Suspense>
       </SidebarContent>
       <SidebarFooter>
-        <StorageMeter />
+        <NavActivity />
         <NavAccount />
       </SidebarFooter>
       <SidebarRail />

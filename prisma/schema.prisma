@@ -191,3 +191,13 @@ model DayRating {
 
   @@map("day_ratings")
 }
+
+/// One row per day the app was used. `kinds` is a bitmask of what was done
+/// (see src/lib/activity.ts), so a day's shade counts different things, not saves.
+model ActivityDay {
+  date      DateTime @id @db.Date
+  kinds     Int      @default(0)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("activity_days")
+}
