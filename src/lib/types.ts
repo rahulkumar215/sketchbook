@@ -197,3 +197,35 @@ export type Reflection = {
   images: { id: string; url: string }[];
   createdAt: string;
 };
+
+export type ExpenseCategory = {
+  id: string;
+  name: string;
+  emoji: string;
+  position: number;
+  count: number;
+};
+
+export type Expense = {
+  id: string;
+  date: string;
+  /** Paise: ₹1 = 100. */
+  amount: number;
+  categoryId: string;
+  note: string;
+};
+
+export type TrackerDirection = "at_least" | "at_most";
+
+export type Tracker = {
+  id: string;
+  name: string;
+  emoji: string;
+  unit: string;
+  goal: number | null;
+  direction: TrackerDirection;
+  position: number;
+  archived: boolean;
+};
+
+export type TrackerEntry = { trackerId: string; date: string; value: number };

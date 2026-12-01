@@ -309,3 +309,68 @@ export const reflectionFilterSchema = z.object({
   /** Only mistakes with a lesson written down. */
   lessons: z.literal("1").optional(),
 });
+
+const shortName = (what: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `Give the ${what} a name`)
+    .max(40, "Keep the name under 40 characters");
+const emoji = z.string().trim().max(16, "Use a single emoji");
+
+export const createCategorySchema = z.object({
+  name: shortName("category"),
+  emoji: emoji.default(""),
+});
+export const updateCategorySchema = z
+  .object({ name: shortName("category"), emoji })
+  .partial()
+  .refine((c) => Object.keys(c).length > 0, { message: "Nothing to change" });
+
+/** Paise, so ₹10,00,000 per entry at most. */
+const paise = z
+  .int("Use an amount like 120.50")
+  .min(1, "Enter an amount above zero")
+  .max(100_000_000, "That amount is too large");
+
+const expenseFields = {
+  date: isoDate,
+  amount: paise,
+  categoryId: z.uuid(),
+  note: z.string().trim().max(200, "Keep the note under 200 characters"),
+};
+export const createExpenseSchema = z.object({
+  ...expenseFields,
+  note: expenseFields.note.default(""),
+});
+export const updateExpenseSchema = z
+  .object(expenseFields)
+  .partial()
+  .refine((e) => Object.keys(e).length > 0, { message: "Nothing to change" });
+
+export const budgetSchema = z.object({ monthly: paise.nullable() });
+
+const trackerFields = {
+  name: shortName("tracker"),
+  emoji,
+  unit: z.string().trim().max(20, "Keep the unit under 20 characters"),
+  goal: z.number().min(0).max(1_000_000).nullable(),
+  direction: z.enum(["at_least", "at_most"]),
+  archived: z.boolean(),
+};
+export const createTrackerSchema = z.object({
+  name: trackerFields.name,
+  emoji: trackerFields.emoji.default(""),
+  unit: trackerFields.unit.default(""),
+  goal: trackerFields.goal.default(null),
+  direction: trackerFields.direction.default("at_least"),
+});
+export const updateTrackerSchema = z
+  .object(trackerFields)
+  .partial()
+  .refine((t) => Object.keys(t).length > 0, { message: "Nothing to change" });
+
+/** null clears the day's value. */
+export const trackerValueSchema = z.object({
+  value: z.number().min(-1_000_000).max(1_000_000).nullable(),
+});

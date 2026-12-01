@@ -12,9 +12,13 @@ import type {
   PlannerList,
   PlannerTask,
   UsageData,
+  Expense,
+  ExpenseCategory,
   Reflection,
   ReflectionTag,
   TimeEntry,
+  Tracker,
+  TrackerEntry,
 } from "@/lib/types";
 
 /** Every read the app makes, keyed in one place. */
@@ -187,4 +191,40 @@ export function invalidateReflections(queryClient: QueryClient) {
     // Keep today's "remember this" pick steady while you work.
     predicate: (q) => q.queryKey[1] !== "random",
   });
+}
+
+/* Expenses and trackers all live under "trackers", refreshed together. */
+
+export const categoriesQuery = queryOptions({
+  queryKey: ["trackers", "categories"],
+  queryFn: () => apiFetch<ExpenseCategory[]>("/api/expenses/categories"),
+});
+
+export function expensesQuery(from: string, to: string) {
+  return queryOptions({
+    queryKey: ["trackers", "expenses", from, to],
+    queryFn: () => apiFetch<Expense[]>(`/api/expenses?from=${from}&to=${to}`),
+  });
+}
+
+export const budgetQuery = queryOptions({
+  queryKey: ["trackers", "budget"],
+  queryFn: () => apiFetch<{ monthly: number | null }>("/api/expenses/budget"),
+});
+
+export const trackersQuery = queryOptions({
+  queryKey: ["trackers", "list"],
+  queryFn: () => apiFetch<Tracker[]>("/api/trackers"),
+});
+
+export function trackerEntriesQuery(from: string, to: string) {
+  return queryOptions({
+    queryKey: ["trackers", "entries", from, to],
+    queryFn: () =>
+      apiFetch<TrackerEntry[]>(`/api/trackers/entries?from=${from}&to=${to}`),
+  });
+}
+
+export function invalidateTrackers(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: ["trackers"] });
 }

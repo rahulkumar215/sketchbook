@@ -283,3 +283,72 @@ model ReflectionImage {
   @@index([reflectionId])
   @@map("reflection_images")
 }
+
+/// A spending category, such as Food. Editable; seven are seeded.
+model ExpenseCategory {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  emoji     String    @default("")
+  position  Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at")
+  expenses  Expense[]
+
+  @@map("expense_categories")
+}
+
+/// Money spent on a day, in paise (₹1 = 100) so sums are exact.
+model Expense {
+  id         String          @id @default(uuid()) @db.Uuid
+  date       DateTime        @db.Date
+  amount     Int
+  categoryId String          @map("category_id") @db.Uuid
+  category   ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  note       String          @default("")
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  @@index([date])
+  @@index([categoryId])
+  @@map("expenses")
+}
+
+/// Small app-wide settings, such as the monthly budget. One row per key.
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
+
+enum GoalDirection {
+  at_least
+  at_most
+}
+
+/// A number logged once a day, such as hours slept. Sleep is seeded.
+model Tracker {
+  id        String         @id @default(uuid()) @db.Uuid
+  name      String
+  emoji     String         @default("")
+  unit      String         @default("")
+  goal      Float?
+  direction GoalDirection  @default(at_least)
+  position  Int            @default(0)
+  archived  Boolean        @default(false)
+  createdAt DateTime       @default(now()) @map("created_at")
+  entries   TrackerEntry[]
+
+  @@map("trackers")
+}
+
+model TrackerEntry {
+  trackerId String   @map("tracker_id") @db.Uuid
+  tracker   Tracker  @relation(fields: [trackerId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  value     Float
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@id([trackerId, date])
+  @@index([date])
+  @@map("tracker_entries")
+}

@@ -7,7 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatMinutes, summarizeTime } from "@/lib/planner/time";
 import { DayReflections } from "@/components/reflections/day-reflections";
 import { PastGoodThing } from "@/components/reflections/past-good-thing";
+import { DayTrack } from "@/components/trackers/day-track";
+import { formatRupeesShort } from "@/lib/trackers/money";
 import {
+  expensesQuery,
   plannerDayQuery,
   reflectionsQuery,
   timeEntriesQuery,
@@ -16,7 +19,7 @@ import { DayPlanner } from "./day-planner";
 import { RateDay } from "./rate-day";
 import { TimeTracker } from "./time-tracker";
 
-const TABS = ["plan", "time", "reflect"] as const;
+const TABS = ["plan", "time", "track", "reflect"] as const;
 type Tab = (typeof TABS)[number];
 
 /* The last tab used, remembered on this device only. */
@@ -58,19 +61,21 @@ function Badge({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The day page's left column: plan and rate the day, track time, reflect. */
+/** The day page's left column: plan, time, spending and numbers, reflect. */
 export function DayTools({ date }: { date: string }) {
   const today = useToday();
   const tab = useSyncExternalStore(subscribe, readTab, () => "plan" as Tab);
   const day = useQuery(plannerDayQuery(date, date === today));
   const time = useQuery(timeEntriesQuery(date));
   const reflections = useQuery(reflectionsQuery({ date }));
+  const spent = useQuery(expensesQuery(date, date));
 
   const tasks = day.data?.tasks.filter((t) => t.status !== "skipped") ?? [];
   const done = tasks.filter((t) => t.status === "done").length;
   const logged = time.data ? summarizeTime(time.data).minutes : 0;
 
   const reflected = reflections.data?.length ?? 0;
+  const spentTotal = (spent.data ?? []).reduce((sum, e) => sum + e.amount, 0);
 
   return (
     <div className="flex flex-col gap-4">
@@ -89,6 +94,10 @@ export function DayTools({ date }: { date: string }) {
             Time
             {logged ? <Badge>{formatMinutes(logged)}</Badge> : null}
           </TabsTrigger>
+          <TabsTrigger value="track">
+            Track
+            {spentTotal ? <Badge>{formatRupeesShort(spentTotal)}</Badge> : null}
+          </TabsTrigger>
           <TabsTrigger value="reflect">
             Reflect
             {reflected ? <Badge>{reflected}</Badge> : null}
@@ -100,6 +109,9 @@ export function DayTools({ date }: { date: string }) {
         </TabsContent>
         <TabsContent value="time">
           <TimeTracker key={date} date={date} />
+        </TabsContent>
+        <TabsContent value="track">
+          <DayTrack key={date} date={date} />
         </TabsContent>
         <TabsContent value="reflect">
           <DayReflections key={date} date={date} />

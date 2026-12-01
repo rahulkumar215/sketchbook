@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CalendarRange,
   CalendarFold,
+  Gauge,
   Repeat,
   Sparkles,
   type LucideIcon,
@@ -48,6 +49,7 @@ const ITEMS: {
 const PAGES: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/journal/repeating", label: "Repeating tasks", icon: Repeat },
   { href: "/reflections", label: "Reflections", icon: Sparkles },
+  { href: "/trackers", label: "Trackers", icon: Gauge },
 ];
 
 /**
