@@ -374,3 +374,23 @@ export const updateTrackerSchema = z
 export const trackerValueSchema = z.object({
   value: z.number().min(-1_000_000).max(1_000_000).nullable(),
 });
+
+const templateName = z
+  .string()
+  .trim()
+  .min(1, "Give the template a name")
+  .max(60, "Keep the name under 60 characters");
+const templateKind = z.enum(["day", "week", "month"]).nullable();
+
+export const createTemplateSchema = z.object({
+  name: templateName,
+  kind: templateKind.default(null),
+  content: z
+    .array(jsonObject)
+    .max(2000, "This page is too long for a template"),
+});
+
+export const updateTemplateSchema = z
+  .object({ name: templateName, kind: templateKind })
+  .partial()
+  .refine((t) => Object.keys(t).length > 0, { message: "Nothing to change" });

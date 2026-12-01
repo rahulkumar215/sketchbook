@@ -249,3 +249,11 @@ export type SearchHit = {
   /** The day, week or month it belongs to, for display. */
   when: string | null;
 };
+
+export type JournalTemplate = {
+  id: string;
+  name: string;
+  kind: "day" | "week" | "month" | null;
+  /** BlockNote blocks, without ids or images. */
+  content: unknown[];
+};

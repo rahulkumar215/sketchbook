@@ -7,6 +7,7 @@ import type {
   GalleryImage,
   JournalCard,
   JournalDoc,
+  JournalTemplate,
   LibraryData,
   PlannerDay,
   PlannerList,
@@ -228,3 +229,8 @@ export function trackerEntriesQuery(from: string, to: string) {
 export function invalidateTrackers(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: ["trackers"] });
 }
+
+export const templatesQuery = queryOptions({
+  queryKey: ["templates"],
+  queryFn: () => apiFetch<JournalTemplate[]>("/api/templates"),
+});

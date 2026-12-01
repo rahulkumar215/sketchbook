@@ -6,16 +6,34 @@ import { useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/shadcn";
 import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
+import { useState } from "react";
 import { compressImage } from "@/components/editor/compress-image";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { apiFetch, toErrorMessage } from "@/lib/client-api";
+import { parsePeriod } from "@/lib/journal/period";
+import { pageText } from "@/lib/journal/summary";
 import { journalQuery } from "@/lib/queries";
+import type { JournalTemplate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { IMAGE_MIME_TYPES } from "@/lib/validators";
+import { TemplatesMenu, TemplateStarter } from "./templates";
 import { useJournalAutosave, type SaveStatus } from "./use-journal-autosave";
 
 const IMAGE_TYPES = new Set<string>(IMAGE_MIME_TYPES);
+
+/** Nothing written yet: no blocks, or a single empty paragraph. */
+function isEmptyDocument(blocks: unknown[]): boolean {
+  return pageText(blocks) === "" && !blocks.some(hasNonText);
+}
+
+/** Images, tables and the like count as content even without text. */
+function hasNonText(block: unknown): boolean {
+  if (typeof block !== "object" || block === null) return false;
+  const { type, children } = block as { type?: string; children?: unknown };
+  if (type && type !== "paragraph" && type !== "heading") return true;
+  return Array.isArray(children) && children.some(hasNonText);
+}
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -85,23 +103,46 @@ function Document({
 }) {
   const { resolvedTheme } = useTheme();
   const { status, error, onChange, flush } = useJournalAutosave(periodKey);
+  const kind = parsePeriod(periodKey)?.kind ?? "day";
   const editor = useCreateBlockNote({
     // BlockNote needs at least one block; undefined gives an empty paragraph.
     initialContent: initial.length ? (initial as PartialBlock[]) : undefined,
     uploadFile: (file) => uploadImage(periodKey, file),
   });
+  const [empty, setEmpty] = useState(() => isEmptyDocument(editor.document));
+
+  /** An empty page becomes the template; otherwise it's added at the end. */
+  function applyTemplate(template: JournalTemplate) {
+    const blocks = template.content as PartialBlock[];
+    if (!blocks.length) return;
+    const doc = editor.document;
+    if (isEmptyDocument(doc)) editor.replaceBlocks(doc, blocks);
+    else editor.insertBlocks(blocks, doc[doc.length - 1], "after");
+    editor.focus();
+  }
 
   return (
     <div className="flex flex-col gap-1">
-      <SaveIndicator
-        status={status}
-        error={error}
-        onRetry={() => void flush()}
-      />
+      <div className="flex items-center justify-between gap-2">
+        <TemplatesMenu
+          kind={kind}
+          getContent={() => editor.document}
+          onUse={applyTemplate}
+        />
+        <SaveIndicator
+          status={status}
+          error={error}
+          onRetry={() => void flush()}
+        />
+      </div>
+      {empty ? <TemplateStarter kind={kind} onUse={applyTemplate} /> : null}
       <BlockNoteView
         editor={editor}
         theme={resolvedTheme === "dark" ? "dark" : "light"}
-        onChange={() => onChange(editor.document)}
+        onChange={() => {
+          setEmpty(isEmptyDocument(editor.document));
+          onChange(editor.document);
+        }}
         className={cn(
           // Phones get narrower side gutters; BlockNote's 54px eats a third of the screen.
           "[&_.bn-editor]:bg-transparent [&_.bn-editor]:px-7 sm:[&_.bn-editor]:px-[54px]",

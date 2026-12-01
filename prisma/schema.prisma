@@ -352,3 +352,17 @@ model TrackerEntry {
   @@index([date])
   @@map("tracker_entries")
 }
+
+/// A reusable starting point for journal pages. Images are left out (they
+/// belong to the page they were pasted into).
+model JournalTemplate {
+  id        String       @id @default(uuid()) @db.Uuid
+  name      String
+  /// Which pages it is offered on; null for every kind.
+  kind      JournalKind?
+  content   Json         @default("[]")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@map("journal_templates")
+}
