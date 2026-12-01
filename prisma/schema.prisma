@@ -117,3 +117,66 @@ model LoginFailure {
   @@index([ip, createdAt])
   @@map("login_failures")
 }
+
+/// A planner section the user names, such as "Top priorities".
+model TaskList {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  position  Int      @default(0)
+  tasks     Task[]
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("task_lists")
+}
+
+enum RepeatKind {
+  daily
+  weekly
+  interval
+  monthly
+}
+
+enum TaskCheckStatus {
+  done
+  skipped
+}
+
+/// A one-off task has `date`; a repeating task has a repeat rule instead and
+/// gets one task_checks row per day it is ticked or skipped.
+model Task {
+  id          String      @id @default(uuid()) @db.Uuid
+  listId      String      @map("list_id") @db.Uuid
+  list        TaskList    @relation(fields: [listId], references: [id], onDelete: Cascade)
+  title       String
+  notes       String      @default("")
+  /// "HH:MM", 24-hour. Timed tasks show under Schedule.
+  time        String?
+  date        DateTime?   @db.Date
+  repeatKind  RepeatKind? @map("repeat_kind")
+  /// weekly: ISO weekdays, 1 = Monday.
+  repeatDays  Int[]       @default([]) @map("repeat_days")
+  /// interval: every N days from repeat_start.
+  repeatEvery Int?        @map("repeat_every")
+  repeatStart DateTime?   @map("repeat_start") @db.Date
+  repeatEnd   DateTime?   @map("repeat_end") @db.Date
+  archived    Boolean     @default(false)
+  checks      TaskCheck[]
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  @@index([date])
+  @@index([repeatKind, archived])
+  @@index([listId])
+  @@map("tasks")
+}
+
+model TaskCheck {
+  taskId String          @map("task_id") @db.Uuid
+  task   Task            @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  date   DateTime        @db.Date
+  status TaskCheckStatus
+
+  @@id([taskId, date])
+  @@index([date])
+  @@map("task_checks")
+}

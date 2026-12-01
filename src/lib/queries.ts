@@ -7,6 +7,9 @@ import type {
   JournalCard,
   JournalDoc,
   LibraryData,
+  PlannerDay,
+  PlannerList,
+  PlannerTask,
   UsageData,
 } from "@/lib/types";
 
@@ -73,6 +76,33 @@ export function journalCardsQuery(from: string, to: string) {
     queryFn: () =>
       apiFetch<JournalCard[]>(`/api/journal?from=${from}&to=${to}`),
   });
+}
+
+/** One day's planner. `withOverdue` adds unfinished tasks from earlier days. */
+export function plannerDayQuery(date: string, withOverdue: boolean) {
+  return queryOptions({
+    queryKey: ["planner", "day", date, withOverdue],
+    queryFn: () =>
+      apiFetch<PlannerDay>(
+        `/api/planner/day/${date}${withOverdue ? "?overdue=1" : ""}`,
+      ),
+  });
+}
+
+export const plannerListsQuery = queryOptions({
+  queryKey: ["planner", "lists"],
+  queryFn: () => apiFetch<PlannerList[]>("/api/planner/lists"),
+});
+
+/** Every repeating task, paused ones included. */
+export const repeatingTasksQuery = queryOptions({
+  queryKey: ["planner", "repeating"],
+  queryFn: () => apiFetch<PlannerTask[]>("/api/planner/tasks"),
+});
+
+/** After any planner write: days, sections and the repeating list. */
+export function invalidatePlanner(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: ["planner"] });
 }
 
 /** After a journal save: every card view may now be out of date. */

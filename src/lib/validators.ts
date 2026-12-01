@@ -102,3 +102,94 @@ export type DrawingDetails = z.infer<typeof drawingDetailsSchema>;
 export type UpdateDrawingInput = z.input<typeof updateDrawingSchema>;
 export type UploadFileInput = z.infer<typeof uploadFileSchema>;
 export type UploadJournalFileInput = z.infer<typeof uploadJournalFileSchema>;
+
+/* ---------------- Planner ---------------- */
+
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-01")
+  .refine(
+    (s) => new Date(`${s}T00:00:00Z`).toISOString().startsWith(s),
+    "That date doesn't exist",
+  );
+
+const repeatSchema = z
+  .object({
+    kind: z.enum(["daily", "weekly", "interval", "monthly"]),
+    days: z.array(z.int().min(1).max(7)).max(7).default([]),
+    every: z.int().min(1).max(365).nullable().default(null),
+    start: isoDate,
+    end: isoDate.nullable().default(null),
+  })
+  .refine((r) => r.kind !== "weekly" || r.days.length > 0, {
+    message: "Pick at least one weekday",
+  })
+  .refine((r) => r.kind !== "interval" || r.every !== null, {
+    message: "Say how many days between repeats",
+  })
+  .refine((r) => !r.end || r.end >= r.start, {
+    message: "The end date is before the start date",
+  })
+  .transform((r) => ({
+    ...r,
+    days: r.kind === "weekly" ? [...new Set(r.days)].sort() : [],
+    every: r.kind === "interval" ? r.every : null,
+  }));
+
+const taskFields = {
+  listId: z.uuid(),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Give the task a name")
+    .max(300, "Keep the name under 300 characters"),
+  notes: z.string().max(5000, "Keep notes under 5,000 characters"),
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 09:30")
+    .nullable(),
+  date: isoDate.nullable(),
+  repeat: repeatSchema.nullable(),
+};
+
+const oneOrOther = (t: { date?: string | null; repeat?: unknown }) =>
+  !(t.date && t.repeat);
+
+export const createTaskSchema = z
+  .object({
+    ...taskFields,
+    notes: taskFields.notes.default(""),
+    time: taskFields.time.default(null),
+    date: taskFields.date.default(null),
+    repeat: taskFields.repeat.default(null),
+  })
+  .refine((t) => oneOrOther(t) && (t.date || t.repeat), {
+    message: "A task needs a day or a repeat rule",
+  });
+
+export const updateTaskSchema = z
+  .object({ ...taskFields, archived: z.boolean() })
+  .partial()
+  .refine(oneOrOther, { message: "A task can't have a day and repeat" });
+export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
+
+export const taskCheckSchema = z.object({
+  status: z.enum(["done", "skipped"]).nullable(),
+});
+
+export const moveTasksSchema = z.object({
+  taskIds: z.array(z.uuid()).min(1).max(500),
+  to: isoDate,
+});
+
+const listName = z
+  .string()
+  .trim()
+  .min(1, "Give the section a name")
+  .max(60, "Keep the name under 60 characters");
+
+export const createListSchema = z.object({ name: listName });
+export const updateListSchema = z.object({ name: listName });
+export const reorderListsSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(100),
+});

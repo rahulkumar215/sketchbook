@@ -1,3 +1,4 @@
+import type { RepeatRule } from "@/lib/planner/repeat";
 /** Shapes shared by the API routes and the browser. */
 
 export type LibraryFolder = {
@@ -98,4 +99,32 @@ export type JournalCard = {
   images: number;
   tasks: { done: number; total: number } | null;
   updatedAt: string;
+};
+
+/** A planner section, such as "Top priorities". */
+export type PlannerList = { id: string; name: string; position: number };
+
+export type PlannerTask = {
+  id: string;
+  listId: string;
+  title: string;
+  notes: string;
+  /** "HH:MM", or null for an untimed task. */
+  time: string | null;
+  /** One-off tasks: the day it is planned for. */
+  date: string | null;
+  /** Repeating tasks: the rule (see src/lib/planner/repeat.ts). */
+  repeat: RepeatRule | null;
+  archived: boolean;
+};
+
+export type TaskStatus = "done" | "skipped" | null;
+
+/** Everything the planner shows for one day. */
+export type PlannerDay = {
+  date: string;
+  lists: PlannerList[];
+  tasks: (PlannerTask & { status: TaskStatus })[];
+  /** Unfinished one-off tasks from earlier days (only when asked for). */
+  overdue: PlannerTask[];
 };

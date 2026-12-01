@@ -20,6 +20,8 @@ import {
   shortLabel,
   type Period,
 } from "@/lib/journal/period";
+import { DayPlanner } from "@/components/planner/day-planner";
+import { cn } from "@/lib/utils";
 import { MonthOverview, WeekOverview } from "./journal-overview";
 import { useToday } from "./use-today";
 
@@ -123,13 +125,30 @@ export function JournalPage({ periodKey }: { periodKey: string }) {
         description={periodSubtitle(period)}
         actions={<PeriodNav period={period} />}
       />
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-3 py-4 md:px-6">
+      <main
+        className={cn(
+          "mx-auto flex w-full flex-col gap-3 px-3 py-4 md:px-6",
+          period.kind === "day" ? "max-w-6xl" : "max-w-5xl",
+        )}
+      >
         <Breadcrumb period={period} />
-        <JournalEditor
-          key={period.key}
-          periodKey={period.key}
-          compact={period.kind !== "day"}
-        />
+        {period.kind === "day" ? (
+          // Phones: plan first, then the journal. Wide screens: side by side.
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+            <div className="lg:border-r lg:pr-6">
+              <DayPlanner key={period.key} date={period.start} />
+            </div>
+            <section
+              aria-label="Journal"
+              className="flex min-w-0 flex-col gap-1"
+            >
+              <h2 className="text-sm font-semibold">Journal</h2>
+              <JournalEditor key={period.key} periodKey={period.key} />
+            </section>
+          </div>
+        ) : (
+          <JournalEditor key={period.key} periodKey={period.key} compact />
+        )}
         {period.kind === "week" ? <WeekOverview period={period} /> : null}
         {period.kind === "month" ? <MonthOverview period={period} /> : null}
       </main>

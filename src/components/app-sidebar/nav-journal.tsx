@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CalendarRange,
   CalendarFold,
+  Repeat,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -87,6 +88,20 @@ export function NavJournal() {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              isActive={pathname === "/journal/repeating"}
+            >
+              <Link
+                href="/journal/repeating"
+                onClick={() => setOpenMobile(false)}
+              >
+                <Repeat />
+                <span>Repeating tasks</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
