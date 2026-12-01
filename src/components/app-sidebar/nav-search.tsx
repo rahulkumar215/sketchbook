@@ -135,10 +135,15 @@ function SearchDialog({
   );
 }
 
-/** Sidebar Search button; Ctrl+K (⌘K on a Mac) opens it from anywhere. */
-export function NavSearch() {
+const OPEN_EVENT = "sketchbook:open-search";
+
+/**
+ * Ctrl+K (⌘K on a Mac) and the sidebar's Search button open this. Mounted in
+ * the app layout, not the sidebar: on phones the sidebar is a closed drawer
+ * whose contents aren't rendered.
+ */
+export function SearchPalette() {
   const [open, setOpen] = useState(false);
-  const { setOpenMobile } = useSidebar();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -147,17 +152,29 @@ export function NavSearch() {
         setOpen((o) => !o);
       }
     };
+    const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_EVENT, onOpen);
+    };
   }, []);
 
+  // Remounted on each open so the box starts empty.
+  return open ? <SearchDialog open onOpenChange={setOpen} /> : null;
+}
+
+/** The sidebar's Search button. */
+export function NavSearch() {
+  const { setOpenMobile } = useSidebar();
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton
           onClick={() => {
             setOpenMobile(false);
-            setOpen(true);
+            window.dispatchEvent(new Event(OPEN_EVENT));
           }}
           tooltip="Search (Ctrl+K)"
         >
@@ -168,8 +185,6 @@ export function NavSearch() {
           </kbd>
         </SidebarMenuButton>
       </SidebarMenuItem>
-      {/* Remounted on each open so the box starts empty. */}
-      {open ? <SearchDialog open onOpenChange={setOpen} /> : null}
     </SidebarMenu>
   );
 }

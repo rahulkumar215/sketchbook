@@ -1,4 +1,5 @@
 import { AppSidebar } from "@/components/app-sidebar/app-sidebar";
+import { SearchPalette } from "@/components/app-sidebar/nav-search";
 import { LibraryProvider } from "@/components/library/library-context";
 import { LibraryDndProvider } from "@/components/library/library-dnd";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -12,6 +13,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <SidebarProvider>
           <AppSidebar />
           <SidebarInset>{children}</SidebarInset>
+          <SearchPalette />
         </SidebarProvider>
       </LibraryDndProvider>
     </LibraryProvider>

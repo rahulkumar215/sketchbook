@@ -24,6 +24,13 @@ function relativeDay(iso: string): string {
   });
 }
 
+function shortDay(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
 function BoardPicker({
   onPick,
   onCancel,
@@ -106,7 +113,7 @@ function BoardCard({
   return (
     <div
       contentEditable={false}
-      className="flex w-full items-center gap-3 rounded-md border bg-card p-3"
+      className="flex w-full items-center gap-2 rounded-md border bg-card p-2.5 sm:gap-3 sm:p-3"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
         <Shapes className="size-4" />
@@ -115,9 +122,9 @@ function BoardCard({
         <span className="truncate text-sm font-medium">
           {isPending ? "Loading…" : (drawing?.title ?? "Board deleted")}
         </span>
-        <span className="text-xs text-muted-foreground">
+        <span className="truncate text-xs text-muted-foreground">
           {drawing
-            ? `Board · edited ${relativeDay(drawing.updatedAt)}`
+            ? `Board · ${shortDay(drawing.updatedAt)}`
             : missing
               ? "This board no longer exists"
               : "Board"}
@@ -141,7 +148,9 @@ function BoardCard({
             href={`/d/${drawingId}`}
             className="text-foreground! no-underline!"
           >
-            Open <ArrowUpRight />
+            <span className="hidden sm:inline">Open</span>
+            <ArrowUpRight />
+            <span className="sr-only sm:hidden">Open board</span>
           </Link>
         </Button>
       ) : null}
