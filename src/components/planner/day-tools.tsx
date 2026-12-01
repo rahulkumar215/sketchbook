@@ -5,12 +5,18 @@ import { useSyncExternalStore } from "react";
 import { useToday } from "@/components/journal/use-today";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatMinutes, summarizeTime } from "@/lib/planner/time";
-import { plannerDayQuery, timeEntriesQuery } from "@/lib/queries";
+import { DayReflections } from "@/components/reflections/day-reflections";
+import { PastGoodThing } from "@/components/reflections/past-good-thing";
+import {
+  plannerDayQuery,
+  reflectionsQuery,
+  timeEntriesQuery,
+} from "@/lib/queries";
 import { DayPlanner } from "./day-planner";
 import { RateDay } from "./rate-day";
 import { TimeTracker } from "./time-tracker";
 
-const TABS = ["plan", "time"] as const;
+const TABS = ["plan", "time", "reflect"] as const;
 type Tab = (typeof TABS)[number];
 
 /* The last tab used, remembered on this device only. */
@@ -52,40 +58,53 @@ function Badge({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The day page's left column: plan and rate the day, or track time. */
+/** The day page's left column: plan and rate the day, track time, reflect. */
 export function DayTools({ date }: { date: string }) {
   const today = useToday();
   const tab = useSyncExternalStore(subscribe, readTab, () => "plan" as Tab);
   const day = useQuery(plannerDayQuery(date, date === today));
   const time = useQuery(timeEntriesQuery(date));
+  const reflections = useQuery(reflectionsQuery({ date }));
 
   const tasks = day.data?.tasks.filter((t) => t.status !== "skipped") ?? [];
   const done = tasks.filter((t) => t.status === "done").length;
   const logged = time.data ? summarizeTime(time.data).minutes : 0;
 
+  const reflected = reflections.data?.length ?? 0;
+
   return (
-    <Tabs value={tab} onValueChange={(v) => saveTab(v as Tab)}>
-      <TabsList aria-label="Day tools">
-        <TabsTrigger value="plan">
-          Plan
-          {tasks.length ? (
-            <Badge>
-              {done}/{tasks.length}
-            </Badge>
-          ) : null}
-        </TabsTrigger>
-        <TabsTrigger value="time">
-          Time
-          {logged ? <Badge>{formatMinutes(logged)}</Badge> : null}
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="plan" className="flex flex-col gap-6">
-        <DayPlanner key={date} date={date} />
-        <RateDay date={date} />
-      </TabsContent>
-      <TabsContent value="time">
-        <TimeTracker key={date} date={date} />
-      </TabsContent>
-    </Tabs>
+    <div className="flex flex-col gap-4">
+      {date === today ? <PastGoodThing today={today} /> : null}
+      <Tabs value={tab} onValueChange={(v) => saveTab(v as Tab)}>
+        <TabsList aria-label="Day tools">
+          <TabsTrigger value="plan">
+            Plan
+            {tasks.length ? (
+              <Badge>
+                {done}/{tasks.length}
+              </Badge>
+            ) : null}
+          </TabsTrigger>
+          <TabsTrigger value="time">
+            Time
+            {logged ? <Badge>{formatMinutes(logged)}</Badge> : null}
+          </TabsTrigger>
+          <TabsTrigger value="reflect">
+            Reflect
+            {reflected ? <Badge>{reflected}</Badge> : null}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="plan" className="flex flex-col gap-6">
+          <DayPlanner key={date} date={date} />
+          <RateDay date={date} />
+        </TabsContent>
+        <TabsContent value="time">
+          <TimeTracker key={date} date={date} />
+        </TabsContent>
+        <TabsContent value="reflect">
+          <DayReflections key={date} date={date} />
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

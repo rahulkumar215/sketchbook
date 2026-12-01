@@ -21,6 +21,7 @@ import {
   type Period,
 } from "@/lib/journal/period";
 import { DayTools } from "@/components/planner/day-tools";
+import { WeekGoodThings } from "@/components/reflections/week-good-things";
 import { cn } from "@/lib/utils";
 import { MonthOverview, WeekOverview } from "./journal-overview";
 import { useToday } from "./use-today";
@@ -149,7 +150,12 @@ export function JournalPage({ periodKey }: { periodKey: string }) {
         ) : (
           <JournalEditor key={period.key} periodKey={period.key} compact />
         )}
-        {period.kind === "week" ? <WeekOverview period={period} /> : null}
+        {period.kind === "week" ? (
+          <>
+            <WeekGoodThings period={period} />
+            <WeekOverview period={period} />
+          </>
+        ) : null}
         {period.kind === "month" ? <MonthOverview period={period} /> : null}
       </main>
     </>

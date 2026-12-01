@@ -12,6 +12,8 @@ import type {
   PlannerList,
   PlannerTask,
   UsageData,
+  Reflection,
+  ReflectionTag,
   TimeEntry,
 } from "@/lib/types";
 
@@ -139,5 +141,50 @@ export function timeEntriesQuery(date: string) {
   return queryOptions({
     queryKey: ["planner", "time", date],
     queryFn: () => apiFetch<TimeEntry[]>(`/api/planner/time?date=${date}`),
+  });
+}
+
+export const reflectionTagsQuery = queryOptions({
+  queryKey: ["reflections", "tags"],
+  queryFn: () => apiFetch<ReflectionTag[]>("/api/reflections/tags"),
+});
+
+export type ReflectionFilter = {
+  date?: string;
+  from?: string;
+  to?: string;
+  tag?: string;
+  q?: string;
+  lessons?: boolean;
+};
+
+export function reflectionsQuery(filter: ReflectionFilter) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filter)) {
+    if (value === true) params.set(key, "1");
+    else if (typeof value === "string" && value) params.set(key, value);
+  }
+  return queryOptions({
+    queryKey: ["reflections", "list", params.toString()],
+    queryFn: () => apiFetch<Reflection[]>(`/api/reflections?${params}`),
+  });
+}
+
+/** A random good thing or gratitude from before `before`, or null. */
+export function randomReflectionQuery(before: string) {
+  return queryOptions({
+    queryKey: ["reflections", "random", before],
+    queryFn: () =>
+      apiFetch<Reflection | null>(`/api/reflections/random?before=${before}`),
+    staleTime: Infinity,
+  });
+}
+
+/** After any reflection or tag write. */
+export function invalidateReflections(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({
+    queryKey: ["reflections"],
+    // Keep today's "remember this" pick steady while you work.
+    predicate: (q) => q.queryKey[1] !== "random",
   });
 }

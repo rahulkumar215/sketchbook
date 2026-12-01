@@ -105,7 +105,7 @@ export type UploadJournalFileInput = z.infer<typeof uploadJournalFileSchema>;
 
 /* ---------------- Planner ---------------- */
 
-const isoDate = z
+export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-01")
   .refine(
@@ -246,3 +246,66 @@ export const updateTimeEntrySchema = z
   .object(timeEntryFields)
   .partial()
   .refine(endsAfterStart, endsAfterStartError);
+
+const tagName = z
+  .string()
+  .trim()
+  .min(1, "Give the tag a name")
+  .max(40, "Keep the name under 40 characters");
+const tagEmoji = z.string().trim().max(16, "Use a single emoji");
+const reflectionKind = z.enum(["gratitude", "good", "bad", "mistake", "other"]);
+
+export const createReflectionTagSchema = z.object({
+  name: tagName,
+  emoji: tagEmoji.default(""),
+  kind: reflectionKind.default("other"),
+});
+
+export const updateReflectionTagSchema = z
+  .object({ name: tagName, emoji: tagEmoji, kind: reflectionKind })
+  .partial()
+  .refine((t) => Object.keys(t).length > 0, { message: "Nothing to change" });
+
+const reflectionText = z
+  .string()
+  .max(5000, "Keep each part under 5,000 characters");
+
+const reflectionFields = {
+  date: isoDate,
+  tagId: z.uuid(),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Give it a short title")
+    .max(200, "Keep the title under 200 characters"),
+  note: reflectionText,
+  why: reflectionText,
+  learned: reflectionText,
+  nextTime: reflectionText,
+  repeats: z.array(isoDate).max(366),
+};
+
+export const createReflectionSchema = z.object({
+  ...reflectionFields,
+  note: reflectionFields.note.default(""),
+  why: reflectionFields.why.default(""),
+  learned: reflectionFields.learned.default(""),
+  nextTime: reflectionFields.nextTime.default(""),
+  repeats: reflectionFields.repeats.default([]),
+});
+
+export const updateReflectionSchema = z
+  .object(reflectionFields)
+  .partial()
+  .refine((r) => Object.keys(r).length > 0, { message: "Nothing to change" });
+
+/** Filters for listing reflections; all optional. */
+export const reflectionFilterSchema = z.object({
+  date: isoDate.optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  tag: z.uuid().optional(),
+  q: z.string().trim().max(100).optional(),
+  /** Only mistakes with a lesson written down. */
+  lessons: z.literal("1").optional(),
+});

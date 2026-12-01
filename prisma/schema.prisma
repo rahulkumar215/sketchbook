@@ -223,3 +223,63 @@ model TimeEntry {
   @@index([taskId])
   @@map("time_entries")
 }
+
+/// What a tag's entries ask for: good things get "why did it happen?",
+/// mistakes get "what I learned" and "next time I'll".
+enum ReflectionKind {
+  gratitude
+  good
+  bad
+  mistake
+  other
+}
+
+/// A kind of reflection, such as "Grateful for". Editable; four are seeded.
+model ReflectionTag {
+  id          String         @id @default(uuid()) @db.Uuid
+  name        String
+  emoji       String         @default("")
+  kind        ReflectionKind @default(other)
+  position    Int            @default(0)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  reflections Reflection[]
+
+  @@map("reflection_tags")
+}
+
+/// Something worth remembering from a day: a good thing, a mistake, etc.
+model Reflection {
+  id        String            @id @default(uuid()) @db.Uuid
+  date      DateTime          @db.Date
+  tagId     String            @map("tag_id") @db.Uuid
+  tag       ReflectionTag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  title     String
+  note      String            @default("")
+  /// Good things: why it happened, so it can happen again.
+  why       String            @default("")
+  /// Mistakes: the lesson, and what to do differently.
+  learned   String            @default("")
+  nextTime  String            @default("") @map("next_time")
+  /// Mistakes: days it happened again.
+  repeats   DateTime[]        @db.Date
+  images    ReflectionImage[]
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+
+  @@index([date])
+  @@index([tagId])
+  @@map("reflections")
+}
+
+/// A photo on a reflection, stored like journal images. At most four each.
+model ReflectionImage {
+  id           String     @id @default(uuid()) @db.Uuid
+  reflectionId String     @map("reflection_id") @db.Uuid
+  reflection   Reflection @relation(fields: [reflectionId], references: [id], onDelete: Cascade)
+  mimeType     String     @map("mime_type")
+  dataUrl      String     @map("data_url")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  @@index([reflectionId])
+  @@map("reflection_images")
+}

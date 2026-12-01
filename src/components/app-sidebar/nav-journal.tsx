@@ -5,6 +5,7 @@ import {
   CalendarRange,
   CalendarFold,
   Repeat,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -41,6 +42,12 @@ const ITEMS: {
     label: "This month",
     icon: CalendarFold,
   },
+];
+
+/** Pages that aren't a day, week or month. */
+const PAGES: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/journal/repeating", label: "Repeating tasks", icon: Repeat },
+  { href: "/reflections", label: "Reflections", icon: Sparkles },
 ];
 
 /**
@@ -88,20 +95,16 @@ export function NavJournal() {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              isActive={pathname === "/journal/repeating"}
-            >
-              <Link
-                href="/journal/repeating"
-                onClick={() => setOpenMobile(false)}
-              >
-                <Repeat />
-                <span>Repeating tasks</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          {PAGES.map(({ href, label, icon: Icon }) => (
+            <SidebarMenuItem key={href}>
+              <SidebarMenuButton asChild isActive={pathname === href}>
+                <Link href={href} onClick={() => setOpenMobile(false)}>
+                  <Icon />
+                  <span>{label}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

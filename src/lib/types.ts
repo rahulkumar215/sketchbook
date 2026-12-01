@@ -162,3 +162,38 @@ export type TimeEntry = {
   /** The linked task's title, if it still exists. */
   taskTitle: string | null;
 };
+
+export const REFLECTION_KINDS = [
+  "gratitude",
+  "good",
+  "bad",
+  "mistake",
+  "other",
+] as const;
+export type ReflectionKind = (typeof REFLECTION_KINDS)[number];
+
+/** A kind of reflection, such as "Grateful for". */
+export type ReflectionTag = {
+  id: string;
+  name: string;
+  emoji: string;
+  kind: ReflectionKind;
+  position: number;
+  /** How many reflections use it. */
+  count: number;
+};
+
+export type Reflection = {
+  id: string;
+  date: string;
+  tagId: string;
+  title: string;
+  note: string;
+  why: string;
+  learned: string;
+  nextTime: string;
+  /** Days a mistake happened again, oldest first. */
+  repeats: string[];
+  images: { id: string; url: string }[];
+  createdAt: string;
+};
