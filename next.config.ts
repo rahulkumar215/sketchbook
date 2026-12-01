@@ -15,6 +15,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // The dev-only "N" badge sat on top of the sidebar's account menu.
   devIndicators: { position: "bottom-right" },
+  experimental: {
+    agentUpgrade: "security",
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
