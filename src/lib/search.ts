@@ -10,5 +10,5 @@ export function snippetAround(text: string, q: string, radius = 50): string {
 
 /** Escapes LIKE wildcards so a search for "50%" means the text "50%". */
 export function escapeLike(q: string): string {
-  return q.replace(/[\%_]/g, (c) => `\${c}`);
+  return q.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
