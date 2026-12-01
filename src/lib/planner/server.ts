@@ -1,8 +1,14 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { parsePeriod, toIso, toUtcDate } from "@/lib/journal/period";
+import { addDays, parsePeriod, toIso, toUtcDate } from "@/lib/journal/period";
 import { occursOn, type RepeatRule } from "@/lib/planner/repeat";
-import type { PlannerDay, PlannerList, PlannerTask } from "@/lib/types";
+import type {
+  DayRating,
+  DaySignal,
+  PlannerDay,
+  PlannerList,
+  PlannerTask,
+} from "@/lib/types";
 
 export const taskSelect = {
   id: true,
@@ -102,40 +108,43 @@ export async function plannerDay(
   withOverdue: boolean,
 ): Promise<PlannerDay> {
   const day = toUtcDate(iso);
-  const [lists, oneOff, repeating, checks, overdue] = await Promise.all([
-    listLists(),
-    db().task.findMany({
-      where: { date: day, archived: false },
-      orderBy: byTimeThenCreated,
-      select: taskSelect,
-    }),
-    db().task.findMany({
-      where: {
-        repeatKind: { not: null },
-        archived: false,
-        repeatStart: { lte: day },
-        OR: [{ repeatEnd: null }, { repeatEnd: { gte: day } }],
-      },
-      orderBy: byTimeThenCreated,
-      select: taskSelect,
-    }),
-    db().taskCheck.findMany({
-      where: { date: day },
-      select: { taskId: true, status: true },
-    }),
-    withOverdue
-      ? db().task.findMany({
-          where: {
-            date: { lt: day },
-            archived: false,
-            checks: { none: { status: "done" } },
-          },
-          orderBy: [{ date: "asc" }, { createdAt: "asc" }],
-          take: 100,
-          select: taskSelect,
-        })
-      : Promise.resolve([]),
-  ]);
+  const [lists, oneOff, repeating, checks, overdue, rating] = await Promise.all(
+    [
+      listLists(),
+      db().task.findMany({
+        where: { date: day, archived: false },
+        orderBy: byTimeThenCreated,
+        select: taskSelect,
+      }),
+      db().task.findMany({
+        where: {
+          repeatKind: { not: null },
+          archived: false,
+          repeatStart: { lte: day },
+          OR: [{ repeatEnd: null }, { repeatEnd: { gte: day } }],
+        },
+        orderBy: byTimeThenCreated,
+        select: taskSelect,
+      }),
+      db().taskCheck.findMany({
+        where: { date: day },
+        select: { taskId: true, status: true },
+      }),
+      withOverdue
+        ? db().task.findMany({
+            where: {
+              date: { lt: day },
+              archived: false,
+              checks: { none: { status: "done" } },
+            },
+            orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+            take: 100,
+            select: taskSelect,
+          })
+        : Promise.resolve([]),
+      dayRating(iso),
+    ],
+  );
 
   const status = new Map(checks.map((c) => [c.taskId, c.status]));
   const tasks = [
@@ -143,5 +152,89 @@ export async function plannerDay(
     ...repeating.map(toTask).filter((t) => t.repeat && occursOn(t.repeat, iso)),
   ].map((t) => ({ ...t, status: status.get(t.id) ?? null }));
 
-  return { date: iso, lists, tasks, overdue: overdue.map(toTask) };
+  return { date: iso, lists, tasks, overdue: overdue.map(toTask), rating };
+}
+
+const NO_RATING: DayRating = { productivity: null, mood: null, health: null };
+
+export async function dayRating(iso: string): Promise<DayRating> {
+  const row = await db().dayRating.findUnique({
+    where: { date: toUtcDate(iso) },
+    select: { productivity: true, mood: true, health: true },
+  });
+  return row ?? NO_RATING;
+}
+
+/**
+ * Tasks done/total and ratings for every day from `from` to `to` that has
+ * either. Repeating tasks count on the days their rule falls on; skipped
+ * ones don't count. Paused tasks are left out, past days included.
+ */
+export async function daySignals(
+  from: string,
+  to: string,
+): Promise<DaySignal[]> {
+  const start = toUtcDate(from);
+  const end = toUtcDate(to);
+  const [oneOff, repeating, checks, ratings] = await Promise.all([
+    db().task.findMany({
+      where: { date: { gte: start, lte: end }, archived: false },
+      select: { id: true, date: true },
+    }),
+    db().task.findMany({
+      where: {
+        repeatKind: { not: null },
+        archived: false,
+        repeatStart: { lte: end },
+        OR: [{ repeatEnd: null }, { repeatEnd: { gte: start } }],
+      },
+      select: taskSelect,
+    }),
+    db().taskCheck.findMany({
+      where: { date: { gte: start, lte: end } },
+      select: { taskId: true, date: true, status: true },
+    }),
+    db().dayRating.findMany({
+      where: { date: { gte: start, lte: end } },
+      select: { date: true, productivity: true, mood: true, health: true },
+    }),
+  ]);
+
+  const status = new Map(
+    checks.map((c) => [`${c.taskId}|${toIso(c.date)}`, c.status]),
+  );
+  const days = new Map<string, DaySignal>();
+  const day = (iso: string) => {
+    let signal = days.get(iso);
+    if (!signal) {
+      signal = { date: iso, tasks: null, rating: null };
+      days.set(iso, signal);
+    }
+    return signal;
+  };
+  const count = (taskId: string, iso: string) => {
+    const s = status.get(`${taskId}|${iso}`);
+    if (s === "skipped") return;
+    const signal = day(iso);
+    signal.tasks ??= { done: 0, total: 0 };
+    signal.tasks.total += 1;
+    if (s === "done") signal.tasks.done += 1;
+  };
+
+  for (const task of oneOff) count(task.id, toIso(task.date!));
+  const rules = repeating.flatMap((row) => {
+    const rule = ruleOf(row);
+    return rule ? [{ id: row.id, rule }] : [];
+  });
+  for (let iso = from; iso <= to; iso = addDays(iso, 1)) {
+    for (const { id, rule } of rules) if (occursOn(rule, iso)) count(id, iso);
+  }
+  for (const { date, ...rating } of ratings) {
+    if (rating.productivity || rating.mood || rating.health) {
+      day(toIso(date)).rating = rating;
+    }
+  }
+  return [...days.values()]
+    .filter((s) => s.tasks || s.rating)
+    .sort((a, b) => a.date.localeCompare(b.date));
 }

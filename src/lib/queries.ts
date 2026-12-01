@@ -3,6 +3,7 @@ import { apiFetch } from "@/lib/client-api";
 import type {
   AddedShapeLibrary,
   DrawingScene,
+  DaySignal,
   GalleryImage,
   JournalCard,
   JournalDoc,
@@ -86,6 +87,15 @@ export function plannerDayQuery(date: string, withOverdue: boolean) {
       apiFetch<PlannerDay>(
         `/api/planner/day/${date}${withOverdue ? "?overdue=1" : ""}`,
       ),
+  });
+}
+
+/** Tasks done and ratings per day, for cards and the heatmap. */
+export function daySignalsQuery(from: string, to: string) {
+  return queryOptions({
+    queryKey: ["planner", "signals", from, to],
+    queryFn: () =>
+      apiFetch<DaySignal[]>(`/api/planner/signals?from=${from}&to=${to}`),
   });
 }
 

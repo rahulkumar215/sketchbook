@@ -193,3 +193,15 @@ export const updateListSchema = z.object({ name: listName });
 export const reorderListsSchema = z.object({
   ids: z.array(z.uuid()).min(1).max(100),
 });
+
+const score = z.int().min(1).max(5).nullable();
+
+/** Only the scores sent change; null clears one. */
+export const rateDaySchema = z
+  .object({ productivity: score, mood: score, health: score })
+  .partial()
+  .refine((r) => Object.keys(r).length > 0, { message: "Send a score" });
+
+export const dateRangeSchema = z
+  .object({ from: isoDate, to: isoDate })
+  .refine((r) => r.from <= r.to, { message: "from is after to" });

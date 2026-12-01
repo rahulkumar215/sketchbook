@@ -180,3 +180,14 @@ model TaskCheck {
   @@index([date])
   @@map("task_checks")
 }
+
+/// "Rate your day": each score 1-5, or null when not rated.
+model DayRating {
+  date         DateTime @id @db.Date
+  productivity Int?     @db.SmallInt
+  mood         Int?     @db.SmallInt
+  health       Int?     @db.SmallInt
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("day_ratings")
+}

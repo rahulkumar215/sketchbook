@@ -7,6 +7,7 @@ import { apiFetch, toErrorMessage } from "@/lib/client-api";
 import type { RepeatRule } from "@/lib/planner/repeat";
 import { invalidatePlanner } from "@/lib/queries";
 import type {
+  DayRating,
   PlannerDay,
   PlannerList,
   PlannerTask,
@@ -98,6 +99,32 @@ export function usePlannerActions() {
             queryClient.setQueryData(queryKey, data);
           }
           toast.error(`Couldn't update the task: ${toErrorMessage(error)}`);
+        } finally {
+          void refresh();
+        }
+      },
+
+      /** Like ticking: shown at once, rolled back if the save fails. */
+      setRating: async (date: string, patch: Partial<DayRating>) => {
+        const key = ["planner", "day", date];
+        await queryClient.cancelQueries({ queryKey: key });
+        const before = queryClient.getQueriesData<PlannerDay>({
+          queryKey: key,
+        });
+        queryClient.setQueriesData<PlannerDay>(
+          { queryKey: key },
+          (day) => day && { ...day, rating: { ...day.rating, ...patch } },
+        );
+        try {
+          await apiFetch(`/api/planner/ratings/${date}`, {
+            method: "PUT",
+            json: patch,
+          });
+        } catch (error) {
+          for (const [queryKey, data] of before) {
+            queryClient.setQueryData(queryKey, data);
+          }
+          toast.error(`Couldn't save the rating: ${toErrorMessage(error)}`);
         } finally {
           void refresh();
         }

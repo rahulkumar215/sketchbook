@@ -127,4 +127,18 @@ export type PlannerDay = {
   tasks: (PlannerTask & { status: TaskStatus })[];
   /** Unfinished one-off tasks from earlier days (only when asked for). */
   overdue: PlannerTask[];
+  rating: DayRating;
+};
+
+export const RATING_KEYS = ["productivity", "mood", "health"] as const;
+export type RatingKey = (typeof RATING_KEYS)[number];
+/** "Rate your day": 1-5 each, null when not rated. */
+export type DayRating = Record<RatingKey, number | null>;
+
+/** What a day card shows besides the journal: tasks done and ratings. */
+export type DaySignal = {
+  date: string;
+  /** Planner tasks that day, skipped ones left out. */
+  tasks: { done: number; total: number } | null;
+  rating: DayRating | null;
 };
