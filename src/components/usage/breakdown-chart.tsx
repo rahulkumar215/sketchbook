@@ -22,10 +22,11 @@ import type { UsageData } from "@/lib/types";
 export const KIND_CONFIG = {
   images: { label: "Images", color: "var(--chart-1)" },
   drawings: { label: "Drawings (shapes & text)", color: "var(--chart-2)" },
+  journal: { label: "Journal (pages & images)", color: "var(--chart-4)" },
   other: { label: "Folders & database overhead", color: "var(--chart-3)" },
 } satisfies ChartConfig;
 
-const KINDS = ["images", "drawings", "other"] as const;
+const KINDS = ["images", "drawings", "journal", "other"] as const;
 
 /**
  * Part-to-whole as one tall segmented bar (not a donut), with a legend that
@@ -84,7 +85,7 @@ export function BreakdownChart({
             ))}
           </BarChart>
         </ChartContainer>
-        <ul className="grid gap-3 text-xs sm:grid-cols-3">
+        <ul className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
           {KINDS.map((kind) => (
             <li key={kind} className="flex items-start gap-2">
               <span

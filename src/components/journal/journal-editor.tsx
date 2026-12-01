@@ -1,0 +1,146 @@
+"use client";
+
+import "@blocknote/shadcn/style.css";
+import type { PartialBlock } from "@blocknote/core";
+import { useCreateBlockNote } from "@blocknote/react";
+import { BlockNoteView } from "@blocknote/shadcn";
+import { useQuery } from "@tanstack/react-query";
+import { useTheme } from "next-themes";
+import { compressImage } from "@/components/editor/compress-image";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { apiFetch, toErrorMessage } from "@/lib/client-api";
+import { journalQuery } from "@/lib/queries";
+import { cn } from "@/lib/utils";
+import { IMAGE_MIME_TYPES } from "@/lib/validators";
+import { useJournalAutosave, type SaveStatus } from "./use-journal-autosave";
+
+const IMAGE_TYPES = new Set<string>(IMAGE_MIME_TYPES);
+
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Could not read the file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Pasted or uploaded images: compressed like board images, stored per page. */
+async function uploadImage(key: string, file: File): Promise<string> {
+  if (!IMAGE_TYPES.has(file.type)) {
+    throw new Error("Only images can be added to the journal for now");
+  }
+  const encoded = await compressImage(await readAsDataUrl(file), file.type);
+  const { url } = await apiFetch<{ url: string }>(`/api/journal/${key}/files`, {
+    method: "POST",
+    json: encoded,
+  });
+  return url;
+}
+
+const STATUS_TEXT: Record<SaveStatus, string> = {
+  saved: "Saved",
+  pending: "Unsaved changes",
+  saving: "Saving…",
+  error: "Not saved",
+};
+
+function SaveIndicator({
+  status,
+  error,
+  onRetry,
+}: {
+  status: SaveStatus;
+  error: string | null;
+  onRetry: () => void;
+}) {
+  return (
+    <div
+      role="status"
+      className="flex h-6 items-center justify-end gap-2 text-xs text-muted-foreground"
+    >
+      {status === "error" ? (
+        <>
+          <span className="text-destructive">{error ?? STATUS_TEXT.error}</span>
+          <Button size="xs" variant="outline" onClick={onRetry}>
+            Retry
+          </Button>
+        </>
+      ) : (
+        <span>{STATUS_TEXT[status]}</span>
+      )}
+    </div>
+  );
+}
+
+function Document({
+  periodKey,
+  initial,
+  compact,
+}: {
+  periodKey: string;
+  initial: unknown[];
+  compact: boolean;
+}) {
+  const { resolvedTheme } = useTheme();
+  const { status, error, onChange, flush } = useJournalAutosave(periodKey);
+  const editor = useCreateBlockNote({
+    // BlockNote needs at least one block; undefined gives an empty paragraph.
+    initialContent: initial.length ? (initial as PartialBlock[]) : undefined,
+    uploadFile: (file) => uploadImage(periodKey, file),
+  });
+
+  return (
+    <div className="flex flex-col gap-1">
+      <SaveIndicator
+        status={status}
+        error={error}
+        onRetry={() => void flush()}
+      />
+      <BlockNoteView
+        editor={editor}
+        theme={resolvedTheme === "dark" ? "dark" : "light"}
+        onChange={() => onChange(editor.document)}
+        className={cn(
+          // Phones get narrower side gutters; BlockNote's 54px eats a third of the screen.
+          "[&_.bn-editor]:bg-transparent [&_.bn-editor]:px-7 sm:[&_.bn-editor]:px-[54px]",
+          compact ? "min-h-40" : "min-h-[60vh]",
+        )}
+      />
+    </div>
+  );
+}
+
+/** Loads one journal page and edits it. Mounted per period (keyed by it). */
+export default function JournalEditor({
+  periodKey,
+  compact = false,
+}: {
+  periodKey: string;
+  /** Week and month pages: a shorter empty editor, so the cards stay in view. */
+  compact?: boolean;
+}) {
+  const { data, error, isPending, refetch } = useQuery(journalQuery(periodKey));
+
+  if (isPending) {
+    return (
+      <div className="flex justify-center py-16 text-muted-foreground">
+        <Spinner className="size-5" />
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-16 text-sm">
+        <p className="text-destructive">{toErrorMessage(error)}</p>
+        <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <Document periodKey={periodKey} initial={data.content} compact={compact} />
+  );
+}

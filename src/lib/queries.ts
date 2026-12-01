@@ -4,6 +4,8 @@ import type {
   AddedShapeLibrary,
   DrawingScene,
   GalleryImage,
+  JournalCard,
+  JournalDoc,
   LibraryData,
   UsageData,
 } from "@/lib/types";
@@ -47,6 +49,35 @@ export function drawingQuery(id: string) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+}
+
+/**
+ * One journal page, for its editor. Like a drawing: loaded once per open,
+ * owned by the editor afterwards, and dropped on close so reopening is fresh.
+ */
+export function journalQuery(key: string) {
+  return queryOptions({
+    queryKey: ["journal", key],
+    queryFn: () => apiFetch<JournalDoc>(`/api/journal/${key}`),
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
+/** Card previews for the days and weeks in a date range. */
+export function journalCardsQuery(from: string, to: string) {
+  return queryOptions({
+    queryKey: ["journal-cards", from, to],
+    queryFn: () =>
+      apiFetch<JournalCard[]>(`/api/journal?from=${from}&to=${to}`),
+  });
+}
+
+/** After a journal save: every card view may now be out of date. */
+export function invalidateJournalCards(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: ["journal-cards"] });
 }
 
 /**

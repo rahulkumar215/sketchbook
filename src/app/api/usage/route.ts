@@ -2,7 +2,12 @@ import { withAuth } from "@/lib/api";
 import { db } from "@/lib/db";
 import type { UsageData } from "@/lib/types";
 
-type SizeRow = { total: bigint; images: bigint; drawings: bigint };
+type SizeRow = {
+  total: bigint;
+  images: bigint;
+  drawings: bigint;
+  journal: bigint;
+};
 type LargestRow = {
   id: string;
   title: string;
@@ -40,7 +45,9 @@ async function loadUsage(): Promise<UsageData> {
     prisma.$queryRaw<SizeRow[]>`
       SELECT pg_database_size(current_database())   AS total,
              pg_total_relation_size('drawing_files') AS images,
-             pg_total_relation_size('drawings')      AS drawings`,
+             pg_total_relation_size('drawings')      AS drawings,
+             pg_total_relation_size('journal_pages')
+               + pg_total_relation_size('journal_files') AS journal`,
     Promise.all([
       prisma.drawing.count(),
       prisma.folder.count(),
@@ -68,6 +75,10 @@ async function loadUsage(): Promise<UsageData> {
         FROM drawings
         UNION ALL
         SELECT created_at::date, pg_column_size(data_url) FROM drawing_files
+        UNION ALL
+        SELECT created_at::date, pg_column_size(content) FROM journal_pages
+        UNION ALL
+        SELECT created_at::date, pg_column_size(data_url) FROM journal_files
       )
       SELECT day::text AS day,
              (sum(sum(bytes)) OVER (ORDER BY day))::bigint AS cumulative
@@ -77,12 +88,14 @@ async function loadUsage(): Promise<UsageData> {
   const s = sizes[0];
   const images = Number(s.images);
   const drawings = Number(s.drawings);
+  const journal = Number(s.journal);
   return {
     totalBytes: Number(s.total),
     breakdown: {
       images,
       drawings,
-      other: Math.max(0, Number(s.total) - images - drawings),
+      journal,
+      other: Math.max(0, Number(s.total) - images - drawings - journal),
     },
     counts: {
       drawings: counts[0],

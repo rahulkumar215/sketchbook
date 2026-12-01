@@ -39,7 +39,12 @@ export type StoredFile = {
 export type UsageData = {
   totalBytes: number;
   /** On-disk size (incl. indexes) per kind of content. */
-  breakdown: { images: number; drawings: number; other: number };
+  breakdown: {
+    images: number;
+    drawings: number;
+    journal: number;
+    other: number;
+  };
   counts: { drawings: number; folders: number; images: number; tags: number };
   largest: {
     id: string;
@@ -76,3 +81,21 @@ export type AddedShapeLibrary = {
 export function imageSrc(image: Pick<GalleryImage, "drawingId" | "fileId">) {
   return `/api/images/${image.drawingId}/${encodeURIComponent(image.fileId)}`;
 }
+
+/** A journal page. Missing pages come back empty with updatedAt null. */
+export type JournalDoc = {
+  key: string;
+  content: unknown[];
+  updatedAt: string | null;
+};
+
+/** One journal page as a card: see src/lib/journal/summary.ts. */
+export type JournalCard = {
+  key: string;
+  kind: "day" | "week";
+  preview: string[];
+  words: number;
+  images: number;
+  tasks: { done: number; total: number } | null;
+  updatedAt: string;
+};

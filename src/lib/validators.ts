@@ -70,6 +70,13 @@ export const uploadFileSchema = z.object({
     .regex(/^data:image\/[a-z0-9+.-]+;base64,/),
 });
 
+/** A BlockNote document. Images are separate uploads, so this stays small. */
+export const saveJournalSchema = z.object({
+  content: z.array(jsonObject).max(10_000, "This page is too long to save"),
+});
+
+export const uploadJournalFileSchema = uploadFileSchema.omit({ id: true });
+
 export const addShapeLibrarySchema = z.object({
   url: z
     .string()
@@ -94,3 +101,4 @@ export type DrawingDetails = z.infer<typeof drawingDetailsSchema>;
 
 export type UpdateDrawingInput = z.input<typeof updateDrawingSchema>;
 export type UploadFileInput = z.infer<typeof uploadFileSchema>;
+export type UploadJournalFileInput = z.infer<typeof uploadJournalFileSchema>;

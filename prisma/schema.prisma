@@ -58,6 +58,46 @@ model DrawingFile {
 /// A shape library added from libraries.excalidraw.com ("Browse libraries"
 /// in the editor). Only its URL is stored: the browser fetches the library
 /// itself, so it costs no database space or transfer.
+enum JournalKind {
+  day
+  week
+  month
+}
+
+/// One free-form page per day, week (Monday start) or month. Created on the
+/// first save, so empty periods don't leave rows behind.
+model JournalPage {
+  id          String        @id @default(uuid()) @db.Uuid
+  kind        JournalKind
+  /// The day itself, the week's Monday, or the 1st of the month.
+  periodStart DateTime      @map("period_start") @db.Date
+  /// BlockNote document: an array of blocks.
+  content     Json          @default("[]")
+  files       JournalFile[]
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@unique([kind, periodStart])
+  @@map("journal_pages")
+}
+
+/// An image pasted into a journal page, stored like drawing images.
+model JournalFile {
+  id         String      @id @default(uuid()) @db.Uuid
+  pageId     String      @map("page_id") @db.Uuid
+  page       JournalPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  mimeType   String      @map("mime_type")
+  dataUrl    String      @map("data_url")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  /// When a save first found no page using this image. Cleared if one uses
+  /// it again (undo, paste); deleted after a grace period. See files.ts.
+  orphanedAt DateTime?   @map("orphaned_at") @db.Timestamptz(6)
+
+  @@index([pageId])
+  @@index([orphanedAt])
+  @@map("journal_files")
+}
+
 model ShapeLibrary {
   id        String   @id @default(uuid()) @db.Uuid
   url       String   @unique

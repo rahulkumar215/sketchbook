@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { NavAccount } from "./nav-account";
 import { NavFolders } from "./nav-folders";
+import { NavJournal } from "./nav-journal";
 import { NavMain } from "./nav-main";
 import { StorageMeter } from "./storage-meter";
 import {
@@ -54,6 +55,8 @@ export function AppSidebar() {
             around the whole sidebar caused a hydration mismatch on phones). */}
         <Suspense fallback={<NavSkeleton />}>
           <NavMain />
+          <SidebarSeparator />
+          <NavJournal />
           <SidebarSeparator />
           <NavFolders />
         </Suspense>
