@@ -1,5 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/client-api";
+import type { ManifestationStatus } from "@/lib/manifestations/horizon";
 import type {
   BoardMention,
   AddedShapeLibrary,
@@ -10,6 +11,7 @@ import type {
   JournalDoc,
   JournalTemplate,
   LibraryData,
+  Manifestation,
   PlannerDay,
   PlannerList,
   PlannerTask,
@@ -193,6 +195,22 @@ export function invalidateReflections(queryClient: QueryClient) {
     // Keep today's "remember this" pick steady while you work.
     predicate: (q) => q.queryKey[1] !== "random",
   });
+}
+
+/** Manifestations with one status, or all of them. */
+export function manifestationsQuery(status?: ManifestationStatus) {
+  return queryOptions({
+    queryKey: ["manifestations", status ?? "all"],
+    queryFn: () =>
+      apiFetch<Manifestation[]>(
+        `/api/manifestations${status ? `?status=${status}` : ""}`,
+      ),
+  });
+}
+
+/** After any manifestation or image write. */
+export function invalidateManifestations(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: ["manifestations"] });
 }
 
 /* Expenses and trackers all live under "trackers", refreshed together. */

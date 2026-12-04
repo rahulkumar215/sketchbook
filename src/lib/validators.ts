@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { isAllowedLibraryUrl } from "@/lib/shape-libraries";
+import {
+  HORIZON_KEYS,
+  MANIFESTATION_STATUSES,
+} from "@/lib/manifestations/horizon";
 
 /** Vercel rejects request bodies over 4.5 MB; stay safely under it. */
 export const MAX_FILE_DATA_URL_CHARS = 4_000_000;
@@ -308,6 +312,69 @@ export const reflectionFilterSchema = z.object({
   q: z.string().trim().max(100).optional(),
   /** Only mistakes with a lesson written down. */
   lessons: z.literal("1").optional(),
+});
+
+/* ---------------- Manifestations ---------------- */
+
+const manifestationText = z
+  .string()
+  .max(10_000, "Keep it under 10,000 characters");
+
+const manifestationFields = {
+  title: z
+    .string()
+    .trim()
+    .min(1, "Give it a short title")
+    .max(200, "Keep the title under 200 characters"),
+  affirmation: z
+    .string()
+    .trim()
+    .max(300, "Keep the affirmation under 300 characters"),
+  notes: manifestationText,
+  horizon: z.enum(HORIZON_KEYS),
+  /** Resolved on the device, so "today" and "this year" use its date. */
+  targetDate: isoDate.nullable(),
+  status: z.enum(MANIFESTATION_STATUSES),
+  achievedAt: isoDate.nullable(),
+  achievedNote: manifestationText,
+  /** Image ids in the new order; the first becomes the cover. */
+  imageOrder: z.array(z.uuid()).max(50),
+};
+
+/** Only "someday" goes without a date. */
+const dateMatchesHorizon = (m: {
+  horizon?: string;
+  targetDate?: string | null;
+}) =>
+  m.horizon === undefined ||
+  m.targetDate === undefined ||
+  (m.horizon === "someday") === (m.targetDate === null);
+const dateMatchesHorizonError = {
+  message: "Pick a date, or choose Someday",
+  path: ["targetDate"],
+};
+
+export const createManifestationSchema = z
+  .object({
+    title: manifestationFields.title,
+    affirmation: manifestationFields.affirmation.default(""),
+    notes: manifestationFields.notes.default(""),
+    horizon: manifestationFields.horizon,
+    targetDate: manifestationFields.targetDate,
+  })
+  .refine(dateMatchesHorizon, dateMatchesHorizonError);
+
+export const updateManifestationSchema = z
+  .object(manifestationFields)
+  .partial()
+  .refine((m) => Object.keys(m).length > 0, { message: "Nothing to change" })
+  .refine((m) => (m.horizon === undefined) === (m.targetDate === undefined), {
+    message: "Send the timeframe and its date together",
+  })
+  .refine(dateMatchesHorizon, dateMatchesHorizonError);
+
+export const manifestationFilterSchema = z.object({
+  status: z.enum(MANIFESTATION_STATUSES).optional(),
 });
 
 const shortName = (what: string) =>
