@@ -1,4 +1,8 @@
 import type { RepeatRule } from "@/lib/planner/repeat";
+import type {
+  Horizon,
+  ManifestationStatus,
+} from "@/lib/manifestations/horizon";
 /** Shapes shared by the API routes and the browser. */
 
 export type LibraryFolder = {
@@ -194,6 +198,23 @@ export type Reflection = {
   nextTime: string;
   /** Days a mistake happened again, oldest first. */
   repeats: string[];
+  images: { id: string; url: string }[];
+  createdAt: string;
+};
+
+export type Manifestation = {
+  id: string;
+  title: string;
+  affirmation: string;
+  notes: string;
+  /** What was picked: "year", "5-years", "custom"... */
+  horizon: Horizon;
+  /** The day that timeframe ended when picked; null for "someday". */
+  targetDate: string | null;
+  status: ManifestationStatus;
+  achievedAt: string | null;
+  achievedNote: string;
+  /** Cover first. */
   images: { id: string; url: string }[];
   createdAt: string;
 };

@@ -116,7 +116,9 @@ export function ReflectionsPage() {
             reflection={r}
             tag={tagById.get(r.tagId)}
             showDate
-            onEdit={() => setDialog({ date: r.date, reflection: r })}
+            onEdit={(afterEdit) =>
+              setDialog({ date: r.date, reflection: r, afterEdit })
+            }
           />
         ))}
       </div>
@@ -134,7 +136,9 @@ export function ReflectionsPage() {
               reflection={r}
               tag={tagById.get(r.tagId)}
               showDate
-              onEdit={() => setDialog({ date: r.date, reflection: r })}
+              onEdit={(afterEdit) =>
+                setDialog({ date: r.date, reflection: r, afterEdit })
+              }
             />
           ))}
         </div>

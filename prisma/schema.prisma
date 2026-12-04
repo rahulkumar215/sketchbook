@@ -366,3 +366,44 @@ model JournalTemplate {
 
   @@map("journal_templates")
 }
+
+/// Something to bring about, with pictures of it and a date to aim for.
+/// `horizon` is what was picked ("year", "5-years"...); `targetDate` is the
+/// day it resolved to then, so "this year" keeps meaning that year.
+model Manifestation {
+  id           String               @id @default(uuid()) @db.Uuid
+  title        String
+  /// Optional present-tense line: "I wake up to the sound of waves".
+  affirmation  String               @default("")
+  /// Description, thoughts, why it matters.
+  notes        String               @default("")
+  /// today | week | month | year | next-year | 5-years | custom | someday
+  horizon      String
+  /// null for "someday".
+  targetDate   DateTime?            @map("target_date") @db.Date
+  /// active | achieved | released
+  status       String               @default("active")
+  achievedAt   DateTime?            @map("achieved_at") @db.Date
+  /// How it came true, written when marking it achieved.
+  achievedNote String               @default("") @map("achieved_note")
+  images       ManifestationImage[]
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+
+  @@index([status, targetDate])
+  @@map("manifestations")
+}
+
+/// A manifestation's picture. The lowest position is the cover.
+model ManifestationImage {
+  id              String        @id @default(uuid()) @db.Uuid
+  manifestationId String        @map("manifestation_id") @db.Uuid
+  manifestation   Manifestation @relation(fields: [manifestationId], references: [id], onDelete: Cascade)
+  mimeType        String        @map("mime_type")
+  dataUrl         String        @map("data_url")
+  position        Int           @default(0)
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  @@index([manifestationId, position])
+  @@map("manifestation_images")
+}

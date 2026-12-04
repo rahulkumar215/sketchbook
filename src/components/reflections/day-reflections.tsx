@@ -68,7 +68,9 @@ export function DayReflections({ date }: { date: string }) {
                 reflection={r}
                 tag={tagById.get(r.tagId)}
                 hideTag
-                onEdit={() => setDialog({ date, reflection: r })}
+                onEdit={(afterEdit) =>
+                  setDialog({ date, reflection: r, afterEdit })
+                }
               />
             ))}
           </div>

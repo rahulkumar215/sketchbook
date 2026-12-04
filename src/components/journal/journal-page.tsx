@@ -135,8 +135,10 @@ export function JournalPage({ periodKey }: { periodKey: string }) {
         <Breadcrumb period={period} />
         {period.kind === "day" ? (
           // Phones: plan first, then the journal. Wide screens: side by side.
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
-            <div className="lg:border-r lg:pr-6">
+          // minmax(0, …) on phones too: an "auto" column would grow to fit the
+          // longest unwrapped line (a truncated time entry) and overflow.
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+            <div className="min-w-0 lg:border-r lg:pr-6">
               <DayTools date={period.start} />
             </div>
             <section

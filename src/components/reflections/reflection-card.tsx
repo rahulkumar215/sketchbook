@@ -1,7 +1,9 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { Pencil, RotateCcw } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { ImageLightbox } from "@/components/images/image-lightbox";
 import { useToday } from "@/components/journal/use-today";
 import { Button } from "@/components/ui/button";
 import { shortLabel } from "@/lib/journal/period";
@@ -43,7 +45,8 @@ export function ReflectionCard({
   showDate?: boolean;
   /** Under a heading that already names the tag. */
   hideTag?: boolean;
-  onEdit: () => void;
+  /** `afterEdit` runs when the editor closes by Save or Cancel. */
+  onEdit: (afterEdit?: () => void) => void;
   className?: string;
 }) {
   const today = useToday();
@@ -51,6 +54,13 @@ export function ReflectionCard({
   const isMistake = tag?.kind === "mistake";
   const repeats = reflection.repeats;
   const againToday = today !== null && repeats.at(-1) === today;
+  // The open photo by id, not position: editing can remove photos.
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const images = reflection.images;
+  const found = images.findIndex((img) => img.id === viewingId);
+  const viewing = found === -1 ? null : found;
+  // Its photo was removed: show the first instead, or close if none are left.
+  if (viewingId !== null && found === -1) setViewingId(images[0]?.id ?? null);
 
   return (
     <article className={cn("flex flex-col gap-2 border p-3", className)}>
@@ -71,7 +81,7 @@ export function ReflectionCard({
       )}
       <button
         type="button"
-        onClick={onEdit}
+        onClick={() => onEdit()}
         className="flex flex-col gap-1 text-left"
       >
         <h3 className="text-sm font-medium">{reflection.title}</h3>
@@ -86,14 +96,13 @@ export function ReflectionCard({
       </button>
       {reflection.images.length ? (
         <div className="grid grid-cols-4 gap-1.5">
-          {reflection.images.map((img) => (
-            <a
+          {reflection.images.map((img, i) => (
+            <button
               key={img.id}
-              href={img.url}
-              target="_blank"
-              rel="noreferrer"
-              className="block aspect-square overflow-hidden border"
-              aria-label="Open photo"
+              type="button"
+              onClick={() => setViewingId(img.id)}
+              className="block aspect-square overflow-hidden border hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              aria-label={`Open photo ${i + 1} of ${reflection.images.length}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- served by our own API */}
               <img
@@ -102,8 +111,37 @@ export function ReflectionCard({
                 loading="lazy"
                 className="size-full object-cover"
               />
-            </a>
+            </button>
           ))}
+          <ImageLightbox
+            images={reflection.images.map((img, i) => ({
+              src: img.url,
+              alt: `Photo ${i + 1} for ${reflection.title}`,
+            }))}
+            index={viewing}
+            onIndexChange={(i) =>
+              setViewingId(i === null ? null : images[i].id)
+            }
+            actions={
+              <Button
+                className="flex-1 sm:flex-none"
+                onClick={() => {
+                  const reopen = viewingId;
+                  setViewingId(null);
+                  onEdit(() => setViewingId(reopen));
+                }}
+              >
+                <Pencil data-icon="inline-start" />
+                Edit
+              </Button>
+            }
+            title={reflection.title}
+            description={
+              viewing === null
+                ? undefined
+                : `${viewing + 1} of ${reflection.images.length} · ${dateLabel(reflection.date)}`
+            }
+          />
         </div>
       ) : null}
       {isMistake ? (

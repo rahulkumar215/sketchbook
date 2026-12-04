@@ -7,6 +7,7 @@ import {
   Gauge,
   Repeat,
   Sparkles,
+  WandSparkles,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -49,6 +50,11 @@ const ITEMS: {
 const PAGES: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/journal/repeating", label: "Repeating tasks", icon: Repeat },
   { href: "/reflections", label: "Reflections", icon: Sparkles },
+  {
+    href: "/manifestations",
+    label: "Manifestations",
+    icon: WandSparkles,
+  },
   { href: "/trackers", label: "Trackers", icon: Gauge },
 ];
 
