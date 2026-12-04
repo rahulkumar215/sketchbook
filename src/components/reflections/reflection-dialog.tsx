@@ -41,6 +41,8 @@ export type ReflectionDialogState = {
   reflection?: Reflection;
   tagId?: string;
   date: string;
+  /** After closing by Save or Cancel; not after Delete. */
+  afterEdit?: () => void;
 };
 
 /** "🙏 Grateful for", or just the name when there's no emoji. */
@@ -67,6 +69,10 @@ export function ReflectionDialog({
 }) {
   const actions = useReflectionActions();
   const existing = state.reflection;
+  const close = (deleted = false) => {
+    onClose();
+    if (!deleted) state.afterEdit?.();
+  };
   const [form, setForm] = useState<ReflectionInput>(() => ({
     date: existing?.date ?? state.date,
     tagId: existing?.tagId ?? state.tagId ?? tags[0]?.id ?? "",
@@ -120,11 +126,11 @@ export function ReflectionDialog({
         .map((img) => img.id),
     });
     setSaving(false);
-    if (ok) onClose();
+    if (ok) close();
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <DialogHeader>
@@ -301,7 +307,7 @@ export function ReflectionDialog({
               <span />
             )}
             <div className="flex gap-2">
-              <Button type="button" variant="outline" onClick={onClose}>
+              <Button type="button" variant="outline" onClick={() => close()}>
                 Cancel
               </Button>
               <Button type="submit" disabled={saving}>
@@ -327,7 +333,7 @@ export function ReflectionDialog({
                 variant="destructive"
                 onClick={async () => {
                   await actions.remove(existing.id);
-                  onClose();
+                  close(true);
                 }}
               >
                 Delete
