@@ -126,10 +126,12 @@ export function DrawingCard({
           edited {timeAgo(drawing.updatedAt)}
         </CardDescription>
         <CardAction className="relative">
-          {/* modal={false}: a menu item opens a Dialog. A modal menu that is
-              still closing when the Dialog opens leaves
-              `pointer-events: none` stuck on <body> (Radix), which froze
-              every click on the page after saving. */}
+          {/* modal={false}: a menu item opens a Dialog. If Menu and Dialog
+              ever load separate copies of @radix-ui/react-dismissable-layer
+              (Excalidraw's pinned Popover caused this; see the override in
+              package.json), the Dialog saves the modal menu's
+              `pointer-events: none` as <body>'s original and restores it on
+              close, freezing every click. Non-modal menus can't do that. */}
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm">

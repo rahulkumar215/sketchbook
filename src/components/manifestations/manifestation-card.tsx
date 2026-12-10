@@ -115,7 +115,8 @@ export function ManifestationCard({
               </p>
             ) : null}
           </button>
-          <DropdownMenu>
+          {/* non-modal: its items open Dialogs (see drawing-card.tsx) */}
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"

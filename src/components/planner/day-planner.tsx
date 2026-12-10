@@ -171,7 +171,8 @@ function TaskRow({
           </span>
         ) : null}
       </button>
-      <DropdownMenu>
+      {/* non-modal: its items open Dialogs (see drawing-card.tsx) */}
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
@@ -310,7 +311,8 @@ function SectionHeader({
           {count.done}/{count.total}
         </span>
       ) : null}
-      <DropdownMenu>
+      {/* non-modal: its items open Dialogs (see drawing-card.tsx) */}
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
