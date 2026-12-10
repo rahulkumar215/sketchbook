@@ -263,7 +263,8 @@ export function TemplatesMenu({
 
   return (
     <>
-      <DropdownMenu>
+      {/* non-modal: its items open Dialogs (see drawing-card.tsx) */}
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="xs" className="text-muted-foreground">
             <LayoutTemplate /> Templates
